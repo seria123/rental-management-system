@@ -150,59 +150,70 @@
     }
 @endphp
 
-<aside class="dashboard-sidebar">
-    <div class="sidebar-header">
-        <div class="brand-mark">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                <path d="M3 11.5 12 4l9 7.5" stroke-linecap="round" stroke-linejoin="round"/>
-                <path d="M5 10.5V20h14v-9.5" stroke-linecap="round" stroke-linejoin="round"/>
-                <path d="M9 20v-6h6v6" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-        </div>
+<!-- Navigation Content (without aside wrapper) -->
+<div class="sidebar-header">
+    <div class="brand-mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M3 11.5 12 4l9 7.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M5 10.5V20h14v-9.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M9 20v-6h6v6" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+    </div>
+    <div>
+        <p class="brand-label">Portfolio</p>
+        <h1 class="brand-name">Ndiro Estates</h1>
+    </div>
+</div>
+
+<nav class="sidebar-nav" aria-label="Sidebar navigation">
+    @foreach ($navItems as $item)
+        @php $isActive = request()->routeIs($item['active']); @endphp
+        <a href="{{ $item['route'] }}" class="nav-item {{ $isActive ? 'active' : '' }}">
+            @include('layouts.partials.icon', ['name' => $item['icon']])
+            <span>{{ $item['label'] }}</span>
+        </a>
+    @endforeach
+</nav>
+
+<div class="sidebar-footer">
+    <div class="user-chip">
+        <div class="user-avatar">{{ strtoupper(substr($user->name ?? 'U', 0, 1)) }}</div>
         <div>
-            <p class="brand-label">Portfolio</p>
-            <h1 class="brand-name">Ndiro Estates</h1>
+            <p class="user-name">{{ $user->name ?? 'User' }}</p>
+            <p class="user-role">{{ ucfirst(str_replace('_', ' ', $user->role ?? 'admin')) }}</p>
         </div>
     </div>
 
-    <nav class="sidebar-nav" aria-label="Sidebar navigation">
-        @foreach ($navItems as $item)
-            @php $isActive = request()->routeIs($item['active']); @endphp
-            <a href="{{ $item['route'] }}" class="nav-item {{ $isActive ? 'active' : '' }}">
-                @include('layouts.partials.icon', ['name' => $item['icon']])
-                <span>{{ $item['label'] }}</span>
-            </a>
-        @endforeach
-    </nav>
+    <div class="mt-4 space-y-2">
+        <a href="{{ route('profile.edit') }}" class="secondary-action">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4Zm-7 8a7 7 0 0 1 14 0" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            Profile
+        </a>
 
-    <div class="sidebar-footer">
-        <div class="user-chip">
-            <div class="user-avatar">{{ strtoupper(substr($user->name ?? 'U', 0, 1)) }}</div>
-            <div>
-                <p class="user-name">{{ $user->name ?? 'User' }}</p>
-                <p class="user-role">{{ ucfirst(str_replace('_', ' ', $user->role ?? 'admin')) }}</p>
-            </div>
-        </div>
-
-        <div class="mt-4 space-y-2">
-            <a href="{{ route('profile.edit') }}" class="secondary-action">
+        <form method="POST" action="{{ route('logout') }}">
+            @csrf
+            <button type="submit" class="secondary-action w-full text-left">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                    <path d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4Zm-7 8a7 7 0 0 1 14 0" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M16 17l5-5-5-5" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M21 12H9" stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>
-                Profile
-            </a>
-
-            <form method="POST" action="{{ route('logout') }}">
-                @csrf
-                <button type="submit" class="secondary-action w-full text-left">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" stroke-linecap="round" stroke-linejoin="round"/>
-                        <path d="M16 17l5-5-5-5" stroke-linecap="round" stroke-linejoin="round"/>
-                        <path d="M21 12H9" stroke-linecap="round" stroke-linejoin="round"/>
-                    </svg>
-                    Log out
-                </button>
-            </form>
-        </div>
+                Log out
+            </button>
+        </form>
     </div>
-</aside>
+
+    <!-- Sidebar collapse toggle at bottom -->
+    <button type="button" class="sidebar-toggle-btn mt-4 w-full lg:flex hidden" @click="sidebarCollapsed = !sidebarCollapsed" :aria-label="sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'" aria-expanded="false">
+        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <template x-if="!sidebarCollapsed">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M11 19l-7-7 7-7m8 14l-7-7 7-7" />
+            </template>
+            <template x-if="sidebarCollapsed">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M13 5l7 7-7 7M5 5l7 7-7 7" />
+            </template>
+        </svg>
+    </button>
+</div>

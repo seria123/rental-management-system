@@ -40,12 +40,49 @@
         @apply flex min-h-screen bg-slate-100;
     }
 
+    .dashboard-main {
+        zoom: 0.9;
+    }
+}
+
     .dashboard-sidebar {
-        @apply flex w-full max-w-[260px] flex-col justify-between border-r border-slate-200 bg-[#111827] text-slate-200;
+        @apply flex max-w-[230px] w-[230px] flex-col justify-between border-r border-slate-200 bg-[#111827] text-slate-200 fixed inset-y-0 left-0 z-40 hidden lg:flex transition-all duration-300 ease-in-out;
+    }
+
+    .dashboard-sidebar.collapsed {
+        @apply w-[72px] max-w-[72px];
     }
 
     .sidebar-header {
-        @apply flex items-center gap-3 border-b border-white/10 px-6 py-5;
+        @apply flex items-center gap-3 border-b border-white/10 px-6 py-5 transition-all duration-300 ease-in-out;
+    }
+
+    .dashboard-sidebar.collapsed .sidebar-header {
+        @apply justify-center px-0;
+    }
+
+    .dashboard-sidebar.collapsed .brand-label,
+    .dashboard-sidebar.collapsed .brand-name,
+    .dashboard-sidebar.collapsed .nav-item span,
+    .dashboard-sidebar.collapsed .user-chip > div:last-child,
+    .dashboard-sidebar.collapsed .secondary-action span {
+        @apply hidden;
+    }
+
+    .dashboard-sidebar.collapsed .nav-item {
+        @apply justify-center px-3;
+    }
+
+    .dashboard-sidebar.collapsed .sidebar-footer {
+        @apply px-3;
+    }
+
+    .dashboard-sidebar.collapsed .user-chip {
+        @apply justify-center;
+    }
+
+    .sidebar-toggle-btn {
+        @apply flex items-center justify-center h-8 w-8 rounded-xl text-slate-400 hover:text-white hover:bg-white/5 transition-colors;
     }
 
     .brand-mark {
@@ -61,7 +98,7 @@
     }
 
     .sidebar-nav {
-        @apply space-y-1 px-4 py-5;
+        @apply space-y-1 px-4 py-5 overflow-y-auto flex-1;
     }
 
     .nav-item {
@@ -103,16 +140,54 @@
         @apply flex items-center gap-2 rounded-xl border border-white/10 px-3 py-2 text-sm text-slate-200 hover:bg-white/5 hover:text-white;
     }
 
-    .dashboard-main {
-        @apply flex min-h-screen w-full flex-1 flex-col;
+    .sidebar-toggle-btn {
+        @apply flex items-center justify-center h-8 w-8 rounded-xl text-slate-400 hover:text-white hover:bg-white/5 transition-colors;
     }
 
-    .dashboard-header {
-        @apply border-b border-slate-200 bg-white/80 px-6 py-5 backdrop-blur-sm md:px-8;
+    /* Mobile sidebar styles */
+    .dashboard-sidebar-mobile {
+        @apply fixed inset-y-0 left-0 z-50 w-[260px] max-w-[260px] flex flex-col justify-between border-r border-slate-200 bg-[#111827] text-slate-200 transform transition-transform duration-300 ease-in-out lg:hidden;
+    }
+
+    .dashboard-sidebar-mobile.open {
+        @apply translate-x-0;
+    }
+
+    .dashboard-sidebar-mobile.closed {
+        @apply -translate-x-full;
+    }
+
+    .sidebar-overlay {
+        @apply fixed inset-0 z-40 bg-black/50 opacity-0 invisible transition-opacity duration-300 lg:hidden;
+    }
+
+    .sidebar-overlay.open {
+        @apply opacity-100 visible;
+    }
+
+    .mobile-menu-btn {
+        @apply lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100;
     }
 
     .dashboard-content {
-        @apply flex-1 px-4 py-6 md:px-8;
+    @apply flex-1 min-w-0 px-5 py-5;
+    font-size: 14px;
+}
+
+    .dashboard-sidebar.collapsed ~ .dashboard-main {
+        @apply lg:ml-[72px];
+    }
+
+    .dashboard-header {
+    @apply border-b border-slate-200 bg-white/80 px-5 py-4 backdrop-blur-sm;
+}
+
+    .dashboard-sidebar.collapsed ~ .dashboard-main .dashboard-header {
+        @apply lg:ml-[72px];
+    }
+
+    .dashboard-content {
+        @apply flex-1 px-4 py-6 md:px-8 min-w-0;
     }
 
     .panel {
@@ -120,7 +195,7 @@
     }
 
     .stat-card {
-        @apply p-4;
+        @apply p-3;
     }
 
     .stat-icon {
@@ -192,12 +267,9 @@
 }
 
 @media (max-width: 1024px) {
-    .dashboard-shell {
-        @apply flex-col;
-    }
-
-    .dashboard-sidebar {
-        @apply max-w-none border-r-0 border-b border-slate-200;
+    .dashboard-header,
+    .dashboard-content {
+        @apply px-2;
     }
 
     .sidebar-nav {
@@ -208,7 +280,7 @@
 @media (max-width: 640px) {
     .dashboard-header,
     .dashboard-content {
-        @apply px-4;
+        @apply px-2;
     }
 
     .sidebar-nav {

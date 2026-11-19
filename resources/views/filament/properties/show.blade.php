@@ -167,7 +167,7 @@
                                                 </td>
                                                 <td class="px-4 py-3 text-right">
                                                     <a
-                                                        href="{{ \App\Filament\Resources\Units\UnitResource::getUrl(['record' => $unit]) }}"
+                                                        href="{{ \App\Filament\Resources\Units\UnitResource::getUrl('edit', ['record' => $unit]) }}"
                                                         class="text-xs font-semibold text-amber-600 hover:text-amber-700 underline"
                                                     >
                                                         View unit
@@ -185,7 +185,7 @@
                 <!-- Tenants -->
                 <div x-show="tab === 'tenants'" x-cloak class="space-y-4">
                     <x-filament::section heading="Tenants">
-                        @if ($tenants->isEmpty())
+                       @if (empty($tenants))
                             <div class="rounded-xl border border-dashed border-gray-200 bg-gray-50 p-8 text-center text-sm text-gray-500">
                                 No tenants are assigned to this property.
                             </div>
@@ -349,7 +349,7 @@
                 <!-- Documents -->
                 <div x-show="tab === 'documents'" x-cloak class="space-y-4">
                     <x-filament::section heading="Lease Agreements &amp; Documents">
-                        @if ($documents->isEmpty())
+                        @if (empty($documents))
                             <div class="rounded-xl border border-dashed border-gray-200 bg-gray-50 p-8 text-center text-sm text-gray-500">
                                 No lease agreements or documents have been uploaded for this property's units.
                             </div>

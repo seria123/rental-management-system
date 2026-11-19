@@ -334,9 +334,9 @@
                 <!-- Support -->
                 <div x-show="tab === 'support'" x-cloak class="space-y-4">
                     <x-filament::section heading="Support Tickets">
-                        @if (!$user || $supportTickets->isEmpty())
+                       @if (!auth()->check() || $supportTickets->isEmpty())
                             <div class="rounded-xl border border-dashed border-gray-200 bg-gray-50 p-8 text-center text-sm text-gray-500">
-                                @if (!$user)
+                               @if (!auth()->check())
                                     No support account linked to this tenant's email.
                                 @else
                                     No support tickets found.
