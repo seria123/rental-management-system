@@ -13,6 +13,14 @@ use Illuminate\Support\Facades\Auth;
 class AnnouncementsController extends Controller
 {
     /**
+     * Only administrators and property owners may publish announcements.
+     */
+    private function canManageAnnouncements(): bool
+    {
+        return Auth::user()?->hasAnyRole(['admin', 'owner']) ?? false;
+    }
+
+    /**
      * Display announcements for the authenticated user.
      */
     public function index(Request $request)
@@ -43,9 +51,9 @@ class AnnouncementsController extends Controller
             return view('announcements.index', compact('announcements', 'tenant'));
         }
 
-        // Management users see all announcements they created
-        $announcements = Announcement::where('created_by', $user->id)
-            ->with('creator')
+        // Management users see every announcement so owners and admins share one inbox.
+        $announcements = Announcement::with('creator')
+            ->orderBy('is_pinned', 'desc')
             ->orderByDesc('created_at')
             ->paginate(15);
 
@@ -57,8 +65,8 @@ class AnnouncementsController extends Controller
      */
     public function create()
     {
-        if (! Auth::user()->isManagement()) {
-            abort(403, 'Only management can create announcements.');
+        if (! $this->canManageAnnouncements()) {
+            abort(403, 'Only administrators and property owners can create announcements.');
         }
 
         $properties = Property::all();
@@ -73,8 +81,8 @@ class AnnouncementsController extends Controller
      */
     public function store(Request $request)
     {
-        if (! Auth::user()->isManagement()) {
-            abort(403, 'Only management can create announcements.');
+        if (! $this->canManageAnnouncements()) {
+            abort(403, 'Only administrators and property owners can create announcements.');
         }
 
         $validated = $request->validate([
@@ -107,6 +115,8 @@ class AnnouncementsController extends Controller
             $tenantIds = [$validated['tenant_id']];
         }
 
+        $tenantIds = collect($tenantIds)->filter()->values();
+
         foreach ($tenantIds as $tenantId) {
             AnnouncementRecipient::create([
                 'announcement_id' => $announcement->id,
@@ -115,11 +125,13 @@ class AnnouncementsController extends Controller
         }
 
         // Create notifications for recipients
-        NotificationController::notifyAnnouncement(
-            $tenantIds->toArray(),
-            $validated['title'],
-            $validated['content']
-        );
+        if ($tenantIds->isNotEmpty()) {
+            NotificationController::notifyAnnouncement(
+                $tenantIds->all(),
+                $validated['title'],
+                $validated['content']
+            );
+        }
 
         return redirect()
             ->route('announcements.index')
@@ -139,12 +151,12 @@ class AnnouncementsController extends Controller
                 abort(403, 'Tenant record not found.');
             }
 
-            // Check if tenant is a recipient
+            // Check the tenant is an explicit recipient or covered by targeting
             $isRecipient = AnnouncementRecipient::where('announcement_id', $announcement->id)
                 ->where('tenant_id', $tenant->id)
-                ->exists();
+                ->exists()
+                || Announcement::forTenant($tenant)->whereKey($announcement->id)->exists();
 
-            // Also check if it's an "all" or property/unit announcement
             if (! $isRecipient) {
                 abort(403, 'You do not have access to this announcement.');
             }
@@ -158,8 +170,8 @@ class AnnouncementsController extends Controller
             return view('announcements.show', compact('announcement', 'tenant'));
         }
 
-        // Management can view announcements they created
-        if ($announcement->created_by !== $user->id && ! $user->hasAnyRole(['admin'])) {
+        // Management can view any announcement
+        if (! $user->isManagement()) {
             abort(403, 'Unauthorized access.');
         }
 
@@ -171,12 +183,8 @@ class AnnouncementsController extends Controller
      */
     public function edit(Announcement $announcement)
     {
-        if (! Auth::user()->isManagement()) {
-            abort(403, 'Only management can edit announcements.');
-        }
-
-        if ($announcement->created_by !== Auth::id() && ! Auth::user()->hasAnyRole(['admin'])) {
-            abort(403, 'You can only edit your own announcements.');
+        if (! $this->canManageAnnouncements()) {
+            abort(403, 'Only administrators and property owners can edit announcements.');
         }
 
         $properties = Property::all();
@@ -191,12 +199,8 @@ class AnnouncementsController extends Controller
      */
     public function update(Request $request, Announcement $announcement)
     {
-        if (! Auth::user()->isManagement()) {
-            abort(403, 'Only management can edit announcements.');
-        }
-
-        if ($announcement->created_by !== Auth::id() && ! Auth::user()->hasAnyRole(['admin'])) {
-            abort(403, 'You can only edit your own announcements.');
+        if (! $this->canManageAnnouncements()) {
+            abort(403, 'Only administrators and property owners can edit announcements.');
         }
 
         $validated = $request->validate([
@@ -224,12 +228,8 @@ class AnnouncementsController extends Controller
      */
     public function destroy(Announcement $announcement)
     {
-        if (! Auth::user()->isManagement()) {
-            abort(403, 'Only management can delete announcements.');
-        }
-
-        if ($announcement->created_by !== Auth::id() && ! Auth::user()->hasAnyRole(['admin'])) {
-            abort(403, 'You can only delete your own announcements.');
+        if (! $this->canManageAnnouncements()) {
+            abort(403, 'Only administrators and property owners can delete announcements.');
         }
 
         AnnouncementRecipient::where('announcement_id', $announcement->id)->delete();

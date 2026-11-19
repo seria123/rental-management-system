@@ -52,22 +52,10 @@
 
                             <option value="">Select category</option>
 
-                            @foreach([
-                                'payments' => 'Payments',
-                                'mpesa' => 'M-Pesa',
-                                'account' => 'Account',
-                                'properties' => 'Properties',
-                                'tenants' => 'Tenants',
-                                'leases' => 'Lease Agreements',
-                                'maintenance' => 'Maintenance',
-                                'technical' => 'Technical Issue',
-                                'other' => 'Other'
-                            ] as $value => $label)
-
+                            @foreach(\App\Http\Controllers\SupportController::CATEGORIES as $value => $label)
                                 <option value="{{ $value }}" @selected(old('category') == $value)>
                                     {{ $label }}
                                 </option>
-
                             @endforeach
 
                         </select>

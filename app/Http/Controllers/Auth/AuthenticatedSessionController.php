@@ -46,6 +46,7 @@ class AuthenticatedSessionController extends Controller
             'agent' => '/agent/dashboard',
             'caretaker' => '/caretaker/dashboard',
             'tenant' => '/tenant/dashboard',
+            'pending' => '/pending-role',
             default => route('dashboard', absolute: false),
         };
 

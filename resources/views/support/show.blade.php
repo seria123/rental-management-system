@@ -43,10 +43,8 @@
                         <div class="mt-6">
                             <h3 class="font-semibold mb-3">Attachments</h3>
 
-                            @foreach($ticket->attachments as $attachment)
-                                <a href="{{ Storage::url($attachment) }}"
-                                   target="_blank"
-                                   rel="noopener noreferrer"
+                            @foreach($ticket->attachments as $index => $attachment)
+                                <a href="{{ route('support.attachments.download', ['ticket' => $ticket, 'index' => $index]) }}"
                                    class="block text-indigo-600 mb-2">
                                     View attachment
                                 </a>
@@ -86,8 +84,7 @@
 
                                 @if ($reply->attachment_path && Storage::disk('local')->exists($reply->attachment_path))
                                     <div class="mt-3">
-                                        <a href="{{ Storage::disk('local')->url($reply->attachment_path) }}"
-                                            target="_blank"
+                                        <a href="{{ route('support.messages.attachment', $reply) }}"
                                             class="inline-flex items-center gap-2 text-sm text-indigo-600 hover:underline">
                                             @include('layouts.partials.icon', ['name' => 'paperclip'])
                                             View Attachment
@@ -163,7 +160,7 @@
 
                     <div>
                         <p class="text-sm text-gray-500">Category</p>
-                        <p class="font-semibold">{{ ucfirst($ticket->category) }}</p>
+                        <p class="font-semibold">{{ \App\Http\Controllers\SupportController::CATEGORIES[$ticket->category] ?? 'General' }}</p>
                     </div>
 
                     <div>

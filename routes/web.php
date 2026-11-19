@@ -128,9 +128,13 @@ Route::get('/dashboard', function () {
         'monthlyCollection',
         'user'
     ));
-})->middleware(['auth', 'verified'])->name('dashboard');
+})->middleware(['auth', 'role.assigned', 'verified'])->name('dashboard');
 
-Route::middleware(['auth', 'role:developer'])->group(function () {
+Route::get('/pending-role', function () {
+    return view('auth.pending-role');
+})->middleware(['auth'])->name('role.pending');
+
+Route::middleware(['auth', 'role.assigned', 'role:developer'])->group(function () {
     Route::get('/developer/dashboard', function () {
         $user = Auth::user();
         $properties = Property::count();
@@ -142,7 +146,7 @@ Route::middleware(['auth', 'role:developer'])->group(function () {
         return view('dashboards.developer', compact('properties', 'units', 'users', 'announcements', 'systemSettings'));
     })->name('developer.dashboard');
 });
-Route::middleware(['auth', 'role:owner'])->group(function () {
+Route::middleware(['auth', 'role.assigned', 'role:owner'])->group(function () {
     Route::get('/owner/dashboard', function () {
         $user = Auth::user();
         $properties = Property::with(['units', 'units.activeLease.tenant'])
@@ -181,7 +185,7 @@ Route::middleware(['auth', 'role:owner'])->group(function () {
         return view('dashboards.owner', compact('properties', 'units', 'occupiedUnits', 'vacantUnits', 'rentCollected', 'outstandingRent', 'confirmedPayments'));
     })->name('owner.dashboard');
 });
-Route::middleware(['auth', 'role:agent'])->group(function () {
+Route::middleware(['auth', 'role.assigned', 'role:agent'])->group(function () {
     Route::get('/agent/dashboard', function () {
         $user = Auth::user();
         $properties = Property::all();
@@ -192,7 +196,7 @@ Route::middleware(['auth', 'role:agent'])->group(function () {
         return view('dashboards.agent', compact('properties', 'vacantUnits', 'units', 'occupiedUnits'));
     })->name('agent.dashboard');
 });
-Route::middleware(['auth', 'role:caretaker'])->group(function () {
+Route::middleware(['auth', 'role.assigned', 'role:caretaker'])->group(function () {
     Route::get('/caretaker/dashboard', function () {
         $user = Auth::user();
         $profile = $user->profile;
@@ -218,13 +222,13 @@ Route::middleware(['auth', 'role:caretaker'])->group(function () {
         return view('dashboards.caretaker', compact('maintenanceRequests', 'units', 'assignedPropertyId'));
     })->name('caretaker.dashboard');
 });
-Route::middleware(['auth', 'role:tenant'])->group(function () {
+Route::middleware(['auth', 'role.assigned', 'role:tenant'])->group(function () {
     Route::get('/tenant/dashboard', function () {
         return redirect()->route('portal.dashboard');
     })->name('tenant.dashboard');
 });
 
-Route::middleware(['auth'])->group(function () {
+Route::middleware(['auth', 'role.assigned'])->group(function () {
     Route::resource('properties', PropertyController::class);
 
     Route::get('/tenants', [TenantController::class, 'index'])->name('tenants.index');
@@ -386,6 +390,7 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/utilities', [UtilityController::class, 'store'])->name('utilities.store');
 
     Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::get('/notifications/create', [NotificationController::class, 'create'])->name('notifications.create');
     Route::get('/notifications/unread-count', [NotificationController::class, 'unreadCount'])->name('notifications.unread-count');
     Route::post('/notifications/{notification}/read', [NotificationController::class, 'markAsRead'])->name('notifications.read');
     Route::post('/notifications/mark-all-read', [NotificationController::class, 'markAllAsRead'])->name('notifications.mark-all-read');
@@ -461,9 +466,11 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/tenant/payment-receipt/{payment}/download', [PaymentController::class, 'downloadReceipt'])->name('tenant.payment-receipt.download');
 });
 
-Route::middleware(['auth'])->group(function () {
-    Route::resource('support', SupportController::class);
+Route::middleware(['auth', 'role.assigned'])->group(function () {
+    Route::resource('support', SupportController::class)->parameters(['support' => 'ticket']);
     Route::post('/support/{ticket}/replies', [SupportController::class, 'storeReply'])->name('support.replies.store');
+    Route::get('/support/{ticket}/attachments/{index}', [SupportController::class, 'downloadAttachment'])->name('support.attachments.download');
+    Route::get('/support/messages/{message}/attachment', [SupportController::class, 'downloadMessageAttachment'])->name('support.messages.attachment');
 
     // Maintenance Request routes
     Route::get('/maintenance', [MaintenanceRequestController::class, 'index'])->name('maintenance.index');

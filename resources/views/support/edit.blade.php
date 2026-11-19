@@ -45,11 +45,11 @@
 
                         <select name="category" class="w-full rounded-xl border-gray-300">
 
-                            @foreach(['payments', 'mpesa', 'account', 'properties', 'tenants', 'leases', 'maintenance', 'technical', 'other'] as $category)
+                            @foreach(\App\Http\Controllers\SupportController::CATEGORIES as $value => $label)
 
-                                <option value="{{ $category }}"
-                                    @selected(old('category', $ticket->category) == $category)>
-                                    {{ ucfirst($category) }}
+                                <option value="{{ $value }}"
+                                    @selected(old('category', $ticket->category) == $value)>
+                                    {{ $label }}
                                 </option>
 
                             @endforeach
@@ -83,12 +83,13 @@
                               class="w-full rounded-xl border-gray-300">{{ old('description', $ticket->description) }}</textarea>
                 </div>
 
+                @if(Auth::user()->isManagement())
                 <div class="mb-8">
                     <label class="block font-semibold mb-2">Status</label>
 
                     <select name="status" class="w-full rounded-xl border-gray-300">
 
-                        @foreach(['open', 'assigned', 'in_progress', 'awaiting_response', 'resolved', 'closed'] as $status)
+                        @foreach(['open', 'pending', 'resolved', 'closed'] as $status)
 
                             <option value="{{ $status }}"
                                 @selected(old('status', $ticket->status) == $status)>
@@ -99,6 +100,7 @@
 
                     </select>
                 </div>
+                @endif
 
                 <div class="flex justify-end gap-3">
 

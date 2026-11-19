@@ -39,7 +39,8 @@ class RegisteredUserController extends Controller
             'name' => $request->name,
             'email' => $request->email,
             'password' => $request->password,
-            'role' => User::ROLE_TENANT,
+            // New accounts wait for an administrator to assign their access role.
+            'role' => User::ROLE_PENDING,
             'status' => 'active',
         ]);
 
@@ -47,6 +48,6 @@ class RegisteredUserController extends Controller
 
         Auth::login($user);
 
-        return redirect(route('dashboard', absolute: false));
+        return redirect()->route('role.pending');
     }
 }

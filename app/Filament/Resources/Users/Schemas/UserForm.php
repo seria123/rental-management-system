@@ -24,18 +24,11 @@ class UserForm
                     ->required()
                     ->maxLength(255),
                 Select::make('role')
-                    ->label('Role')
+                    ->label('Access role')
                     ->required()
-                    ->options([
-                        User::ROLE_ADMIN => 'Administrator',
-                        User::ROLE_PROPERTY_MANAGER => 'Property Manager',
-                        User::ROLE_ACCOUNTANT => 'Accountant',
-                        User::ROLE_CARETAKER => 'Caretaker',
-                        User::ROLE_TENANT => 'Tenant',
-                        User::ROLE_DEVELOPER => 'Developer',
-                        User::ROLE_OWNER => 'Owner',
-                        User::ROLE_AGENT => 'Agent',
-                    ])
+                    ->options(User::roleOptions())
+                    ->placeholder('Awaiting assignment')
+                    ->helperText('Choose the workspace this user should be able to access.')
                     ->default(User::ROLE_PROPERTY_MANAGER),
                 Select::make('status')
                     ->label('Status')

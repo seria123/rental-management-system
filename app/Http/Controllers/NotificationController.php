@@ -23,16 +23,25 @@ class NotificationController extends Controller
         if ($user->hasAnyRole(['tenant'])) {
             $tenant = Tenant::where('email', $user->email)->first();
             if ($tenant) {
-                $query->where(function ($q) use ($tenant) {
+                $query->where(function ($q) use ($tenant, $user) {
                     $q->where('tenant_id', $tenant->id)
-                        ->orWhereNull('tenant_id')
-                        ->orWhere('user_id', $user->id);
+                        ->orWhere(function ($q2) use ($user) {
+                            $q2->whereNull('tenant_id')
+                                ->where(function ($q3) use ($user) {
+                                    $q3->where('user_id', $user->id)
+                                        ->orWhereNull('user_id');
+                                });
+                        });
                 });
             } else {
                 $query->where('user_id', $user->id);
             }
         } else {
-            $query->where('user_id', $user->id);
+            // Administrators and owners manage the communication inbox and can see
+            // notifications they have sent to tenants and staff.
+            if (! $this->canManageNotifications()) {
+                $query->where('user_id', $user->id);
+            }
         }
 
         $notifications = $query->paginate(20);
@@ -52,10 +61,15 @@ class NotificationController extends Controller
         if ($user->hasAnyRole(['tenant'])) {
             $tenant = Tenant::where('email', $user->email)->first();
             if ($tenant) {
-                $query->where(function ($q) use ($tenant) {
+                $query->where(function ($q) use ($tenant, $user) {
                     $q->where('tenant_id', $tenant->id)
-                        ->orWhereNull('tenant_id')
-                        ->orWhere('user_id', $user->id);
+                        ->orWhere(function ($q2) use ($user) {
+                            $q2->whereNull('tenant_id')
+                                ->where(function ($q3) use ($user) {
+                                    $q3->where('user_id', $user->id)
+                                        ->orWhereNull('user_id');
+                                });
+                        });
                 });
             } else {
                 $query->where('user_id', $user->id);
@@ -107,10 +121,15 @@ class NotificationController extends Controller
         if ($user->hasAnyRole(['tenant'])) {
             $tenant = Tenant::where('email', $user->email)->first();
             if ($tenant) {
-                $query->where(function ($q) use ($tenant) {
+                $query->where(function ($q) use ($tenant, $user) {
                     $q->where('tenant_id', $tenant->id)
-                        ->orWhereNull('tenant_id')
-                        ->orWhere('user_id', $user->id);
+                        ->orWhere(function ($q2) use ($user) {
+                            $q2->whereNull('tenant_id')
+                                ->where(function ($q3) use ($user) {
+                                    $q3->where('user_id', $user->id)
+                                        ->orWhereNull('user_id');
+                                });
+                        });
                 });
             } else {
                 $query->where('user_id', $user->id);
@@ -119,7 +138,7 @@ class NotificationController extends Controller
             $query->where('user_id', $user->id);
         }
 
-        $query->update(['is_read' => true, 'read_at' => now()]);
+        $query->update(['is_read' => true]);
 
         if ($request->expectsJson()) {
             return response()->json(['success' => true]);
@@ -129,24 +148,59 @@ class NotificationController extends Controller
     }
 
     /**
+     * Only administrators and property owners may send notifications.
+     */
+    private function canManageNotifications(): bool
+    {
+        return Auth::user()?->hasAnyRole(['admin', 'owner']) ?? false;
+    }
+
+    /**
+     * Show the notification composer.
+     */
+    public function create()
+    {
+        if (! $this->canManageNotifications()) {
+            abort(403, 'Only administrators and property owners can send notifications.');
+        }
+
+        $users = User::orderBy('name')->get();
+        $tenants = Tenant::orderBy('name')->get();
+
+        return view('notifications.create', compact('users', 'tenants'));
+    }
+
+    /**
      * Store a new notification.
      */
     public function store(Request $request)
     {
+        if (! $this->canManageNotifications()) {
+            abort(403, 'Only administrators and property owners can send notifications.');
+        }
+
         $validated = $request->validate([
             'user_id' => ['nullable', 'exists:users,id'],
             'tenant_id' => ['nullable', 'exists:tenants,id'],
             'title' => ['required', 'string', 'max:255'],
-            'message' => ['required', 'string'],
+            'message' => ['required', 'string', 'max:2000'],
             'type' => ['required', 'string', 'max:50'],
             'channel' => ['required', 'in:email,sms,in_app'],
             'related_model' => ['nullable', 'string', 'max:100'],
             'related_id' => ['nullable', 'integer'],
         ]);
 
-        AppNotification::create($validated);
+        if (empty($validated['user_id']) && empty($validated['tenant_id'])) {
+            return back()
+                ->withErrors(['recipient' => 'Choose at least one user or tenant to receive this notification.'])
+                ->withInput();
+        }
 
-        return back()->with('success', 'Notification queued successfully.');
+        AppNotification::create(array_merge($validated, ['is_read' => false]));
+
+        return redirect()
+            ->route('notifications.index')
+            ->with('success', 'Notification sent successfully.');
     }
 
     /**

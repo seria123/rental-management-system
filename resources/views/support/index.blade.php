@@ -54,7 +54,7 @@
 
                 <select name="status" class="rounded-xl border-gray-300">
                     <option value="">All Statuses</option>
-                    @foreach(['open', 'assigned', 'in_progress', 'awaiting_response', 'resolved', 'closed'] as $status)
+                    @foreach(['open', 'pending', 'resolved', 'closed'] as $status)
                         <option value="{{ $status }}" @selected(request('status') == $status)>
                             {{ ucwords(str_replace('_', ' ', $status)) }}
                         </option>
@@ -97,7 +97,7 @@
                                 </td>
 
                                 <td class="p-4">
-                                    {{ ucfirst($ticket->category) }}
+                                    {{ \App\Http\Controllers\SupportController::CATEGORIES[$ticket->category] ?? 'General' }}
                                 </td>
 
                                 <td class="p-4">

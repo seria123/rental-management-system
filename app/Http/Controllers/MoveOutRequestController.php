@@ -16,14 +16,48 @@ use Illuminate\Support\Facades\Log;
 class MoveOutRequestController extends Controller
 {
     /**
+     * Whether the authenticated user can manage any move-out request.
+     */
+    private function canManage(): bool
+    {
+        return Auth::user()?->canManageMoveOuts() ?? false;
+    }
+
+    /**
+     * Tenants may only act on their own tenancy; staff need move-out access.
+     */
+    private function authorizeTenantAccess(Tenant $tenant): void
+    {
+        $user = Auth::user();
+
+        if ($user->hasAnyRole(['tenant'])) {
+            $tenantRecord = Tenant::where('email', $user->email)->first();
+
+            if (! $tenantRecord || $tenantRecord->id !== $tenant->id) {
+                abort(403, 'You can only request a move-out for your own tenancy.');
+            }
+
+            return;
+        }
+
+        if (! $user->canManageMoveOuts()) {
+            abort(403, 'You are not allowed to create move-out requests.');
+        }
+    }
+
+    /**
      * Show the move-out request form for a tenant.
      */
     public function create(Tenant $tenant)
     {
+        $this->authorizeTenantAccess($tenant);
+
         $activeLease = $tenant->leases()->where('status', 'active')->first();
 
         if (! $activeLease) {
-            return back()->withErrors(['error' => 'No active lease found for this tenant.']);
+            return redirect()
+                ->route('move-out-requests.index')
+                ->withErrors(['error' => 'No active lease found for this tenant.']);
         }
 
         return view('move_out_requests.create', compact('tenant'));
@@ -34,6 +68,8 @@ class MoveOutRequestController extends Controller
      */
     public function store(Request $request, Tenant $tenant)
     {
+        $this->authorizeTenantAccess($tenant);
+
         $validated = $request->validate([
             'requested_move_out_date' => 'required|date|after:today',
             'reason' => 'nullable|string|max:1000',
@@ -42,7 +78,9 @@ class MoveOutRequestController extends Controller
         $lease = $tenant->leases()->where('status', 'active')->first();
 
         if (! $lease) {
-            return back()->withErrors(['error' => 'No active lease found for this tenant.']);
+            return redirect()
+                ->route('move-out-requests.index')
+                ->withErrors(['error' => 'No active lease found for this tenant.']);
         }
 
         $unit = $lease->unit;
@@ -72,8 +110,8 @@ class MoveOutRequestController extends Controller
             'damage_cost' => 0,
         ]);
 
-        // Notify owner/agent about the move-out request
-        $owners = User::whereIn('role', ['admin', 'property_manager'])->get();
+        // Notify owners and managers about the move-out request
+        $owners = User::whereIn('role', ['admin', 'owner', 'property_manager'])->get();
         foreach ($owners as $owner) {
             AppNotification::create([
                 'user_id' => $owner->id,
@@ -88,7 +126,7 @@ class MoveOutRequestController extends Controller
         }
 
         return redirect()
-            ->route('tenants.show', $tenant->id)
+            ->route('move-out-requests.index')
             ->with('success', 'Move-out request submitted successfully. The owner will review it.');
     }
 
@@ -97,7 +135,7 @@ class MoveOutRequestController extends Controller
      */
     public function scheduleInspection(Request $request, MoveOutRequest $moveOutRequest)
     {
-        if (! Auth::user()->hasAnyRole(['admin', 'property_manager'])) {
+        if (! $this->canManage()) {
             abort(403, 'Only property managers can schedule inspections.');
         }
 
@@ -176,7 +214,7 @@ class MoveOutRequestController extends Controller
         ]);
 
         // Notify property managers
-        $managers = User::whereIn('role', ['admin', 'property_manager'])->get();
+        $managers = User::whereIn('role', ['admin', 'owner', 'property_manager'])->get();
         foreach ($managers as $manager) {
             AppNotification::create([
                 'user_id' => $manager->id,
@@ -198,15 +236,47 @@ class MoveOutRequestController extends Controller
      */
     public function index()
     {
-        if (! Auth::user()->hasAnyRole(['admin', 'property_manager'])) {
-            abort(403, 'Only property owners/agents can view move-out requests.');
+        $user = Auth::user();
+        $isManagement = $this->canManage();
+
+        if ($user->hasAnyRole(['tenant'])) {
+            $tenant = Tenant::where('email', $user->email)->first();
+
+            if (! $tenant) {
+                abort(403, 'Tenant record not found.');
+            }
+
+            $requests = MoveOutRequest::with(['tenant', 'unit.property', 'lease'])
+                ->where('tenant_id', $tenant->id)
+                ->latest()
+                ->paginate(10);
+
+            $canCreateRequest = ! MoveOutRequest::where('tenant_id', $tenant->id)
+                ->where('status', 'pending')
+                ->exists();
+
+            return view('move_out_requests.index', compact(
+                'requests',
+                'isManagement',
+                'tenant',
+                'canCreateRequest'
+            ));
+        }
+
+        if (! $isManagement) {
+            abort(403, 'Only property owners, managers, and tenants can view move-out requests.');
         }
 
         $requests = MoveOutRequest::with(['tenant', 'unit.property', 'lease'])
             ->latest()
             ->paginate(10);
 
-        return view('move_out_requests.index', compact('requests'));
+        $tenants = Tenant::with(['unit.property'])
+            ->whereHas('leases', fn ($query) => $query->where('status', 'active'))
+            ->orderBy('name')
+            ->get();
+
+        return view('move_out_requests.index', compact('requests', 'isManagement', 'tenants'));
     }
 
     /**
@@ -214,7 +284,7 @@ class MoveOutRequestController extends Controller
      */
     public function approve(Request $request, MoveOutRequest $moveOutRequest)
     {
-        if (! Auth::user()->hasAnyRole(['admin', 'property_manager'])) {
+        if (! $this->canManage()) {
             abort(403, 'Only property owners/agents can approve move-out requests.');
         }
 
@@ -249,7 +319,7 @@ class MoveOutRequestController extends Controller
      */
     public function reject(Request $request, MoveOutRequest $moveOutRequest)
     {
-        if (! Auth::user()->hasAnyRole(['admin', 'property_manager'])) {
+        if (! $this->canManage()) {
             abort(403, 'Only property owners/agents can reject move-out requests.');
         }
 
@@ -282,7 +352,7 @@ class MoveOutRequestController extends Controller
      */
     public function processEdit(MoveOutRequest $moveOutRequest)
     {
-        if (! Auth::user()->hasAnyRole(['admin', 'property_manager'])) {
+        if (! $this->canManage()) {
             abort(403, 'Only property owners/agents can process move-outs.');
         }
 
@@ -298,7 +368,7 @@ class MoveOutRequestController extends Controller
      */
     public function process(Request $request, MoveOutRequest $moveOutRequest)
     {
-        if (! Auth::user()->hasAnyRole(['admin', 'property_manager'])) {
+        if (! $this->canManage()) {
             abort(403, 'Only property owners/agents can process move-outs.');
         }
 
@@ -413,7 +483,7 @@ class MoveOutRequestController extends Controller
      */
     public function upcoming()
     {
-        if (! Auth::user()->hasAnyRole(['admin', 'property_manager'])) {
+        if (! $this->canManage()) {
             abort(403, 'Only property owners/agents can view upcoming move-outs.');
         }
 
@@ -430,7 +500,7 @@ class MoveOutRequestController extends Controller
                 ->exists();
 
             if (! $alreadyNotified) {
-                $owners = User::whereIn('role', ['admin', 'property_manager'])->get();
+                $owners = User::whereIn('role', ['admin', 'owner', 'property_manager'])->get();
                 foreach ($owners as $owner) {
                     AppNotification::create([
                         'user_id' => $owner->id,

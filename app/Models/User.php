@@ -37,6 +37,28 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
     public const ROLE_AGENT = 'agent';
 
     /**
+     * Self-registered users start here until an administrator assigns a role.
+     */
+    public const ROLE_PENDING = 'pending';
+
+    /**
+     * Human-readable role labels used across the admin panel.
+     *
+     * @var array<string, string>
+     */
+    public const ROLE_LABELS = [
+        self::ROLE_ADMIN => 'Administrator',
+        self::ROLE_OWNER => 'Property Owner',
+        self::ROLE_PROPERTY_MANAGER => 'Property Manager',
+        self::ROLE_AGENT => 'Agent',
+        self::ROLE_ACCOUNTANT => 'Accountant',
+        self::ROLE_CARETAKER => 'Caretaker',
+        self::ROLE_TENANT => 'Tenant',
+        self::ROLE_DEVELOPER => 'Developer',
+        self::ROLE_PENDING => 'Pending Approval',
+    ];
+
+    /**
      * Roles allowed to sign in to the administration panel.
      * Filament is restricted to administrators only.
      */
@@ -126,6 +148,57 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
         $roles = is_array($roles) ? $roles : [$roles];
 
         return in_array($this->role, $roles, true);
+    }
+
+    /**
+     * Role choices available when assigning an access level.
+     *
+     * @return array<string, string>
+     */
+    public static function roleOptions(): array
+    {
+        return array_diff_key(self::ROLE_LABELS, [self::ROLE_PENDING => true]);
+    }
+
+    public function roleLabel(): string
+    {
+        return self::ROLE_LABELS[$this->role] ?? ucfirst(str_replace('_', ' ', (string) $this->role));
+    }
+
+    public function isPending(): bool
+    {
+        return $this->isRole(self::ROLE_PENDING);
+    }
+
+    /**
+     * Assign an access role, activate the account, provision a tenant profile
+     * when needed, and notify the user so they know what they can access.
+     */
+    public function assignRole(string $role): void
+    {
+        $this->update([
+            'role' => $role,
+            'status' => 'active',
+            // Administrator approval also clears the verification gate so the
+            // user can open the workspace they were just granted.
+            'email_verified_at' => $this->email_verified_at ?? now(),
+        ]);
+
+        if ($role === self::ROLE_TENANT && ! Tenant::where('email', $this->email)->exists()) {
+            Tenant::create([
+                'name' => $this->name,
+                'email' => $this->email,
+                'status' => 'active',
+            ]);
+        }
+
+        AppNotification::create([
+            'user_id' => $this->id,
+            'title' => 'Account role assigned',
+            'message' => "Your account has been assigned the {$this->roleLabel()} role. You can now sign in and access your workspace.",
+            'type' => 'general',
+            'channel' => 'in_app',
+        ]);
     }
 
     public function scopeRole($query, string $role)

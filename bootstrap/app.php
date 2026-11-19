@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\EnsurePropertyAccess;
+use App\Http\Middleware\EnsureRoleAssigned;
 use App\Http\Middleware\EnsureUserHasRole;
 use App\Http\Middleware\TrackUserSession;
 use Illuminate\Foundation\Application;
@@ -23,6 +24,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'role' => EnsureUserHasRole::class,
+            'role.assigned' => EnsureRoleAssigned::class,
             'track.session' => TrackUserSession::class,
             'property.access' => EnsurePropertyAccess::class,
         ]);

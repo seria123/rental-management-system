@@ -1,13 +1,18 @@
 @extends('layouts.app')
 
 @section('content')
+@php
+    $backUrl = Auth::user()->hasAnyRole(['tenant'])
+        ? route('move-out-requests.index')
+        : route('tenants.show', $tenant->id);
+@endphp
 <div class="container-fluid py-4">
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
             <h2 class="fw-bold mb-1">Request Move-Out</h2>
             <p class="text-muted mb-0">Submit your intent to vacate the unit. A 5-day notice period is required.</p>
         </div>
-        <a href="{{ route('tenants.show', $tenant->id) }}" class="btn btn-outline-secondary">
+        <a href="{{ $backUrl }}" class="btn btn-outline-secondary">
             <i class="fas fa-arrow-left me-2"></i> Back to Tenant
         </a>
     </div>
@@ -59,7 +64,7 @@
                 </div>
 
                 <div class="d-flex justify-content-end gap-2">
-                    <a href="{{ route('tenants.show', $tenant->id) }}" class="btn btn-light px-4">Cancel</a>
+                    <a href="{{ $backUrl }}" class="btn btn-light px-4">Cancel</a>
                     <button type="submit" class="btn btn-primary px-4">
                         <i class="fas fa-paper-plane me-2"></i> Submit Move-Out Request
                     </button>

@@ -14,6 +14,35 @@ use Illuminate\Support\Str;
 class SupportController extends Controller
 {
     /**
+     * Ticket categories shared by the web forms and validation.
+     *
+     * @var array<string, string>
+     */
+    public const CATEGORIES = [
+        'payments' => 'Payments',
+        'mpesa' => 'M-Pesa',
+        'account' => 'Account',
+        'properties' => 'Properties',
+        'tenants' => 'Tenants',
+        'leases' => 'Lease Agreements',
+        'maintenance' => 'Maintenance',
+        'technical' => 'Technical Issue',
+        'other' => 'Other',
+    ];
+
+    /**
+     * Staff roles that take part in support conversations.
+     *
+     * @var array<int, string>
+     */
+    private const STAFF_ROLES = ['admin', 'owner', 'property_manager', 'caretaker', 'agent'];
+
+    private function staffUsers()
+    {
+        return User::whereIn('role', self::STAFF_ROLES)->get();
+    }
+
+    /**
      * Display all accessible support tickets.
      */
     public function index(Request $request)
@@ -61,11 +90,11 @@ class SupportController extends Controller
         }
 
         $openTickets = (clone $statsQuery)->where('status', 'open')->count();
-        $inProgressTickets = (clone $statsQuery)->where('status', 'in_progress')->count();
+        $inProgressTickets = (clone $statsQuery)->where('status', 'pending')->count();
         $resolvedTickets = (clone $statsQuery)->where('status', 'resolved')->count();
 
         // Get staff for assignment dropdown
-        $staff = User::whereIn('role', ['admin', 'property_manager', 'caretaker', 'agent'])->get();
+        $staff = $this->staffUsers();
 
         return view('support.index', compact(
             'tickets',
@@ -91,7 +120,7 @@ class SupportController extends Controller
     {
         $validated = $request->validate([
             'subject' => 'required|string|max:255',
-            'category' => 'required|in:rent_payments,maintenance,lease_agreements,complaints,security,general_inquiries,other',
+            'category' => 'required|in:'.implode(',', array_keys(self::CATEGORIES)),
             'priority' => 'required|in:low,medium,high,critical',
             'description' => 'required|string|max:10000',
             'attachments' => 'nullable|array|max:5',
@@ -129,8 +158,7 @@ class SupportController extends Controller
         ]);
 
         // Notify management staff
-        $staff = User::whereIn('role', ['admin', 'property_manager', 'caretaker', 'agent'])->get();
-        foreach ($staff as $member) {
+        foreach ($this->staffUsers() as $member) {
             AppNotification::create([
                 'user_id' => $member->id,
                 'title' => 'New Support Ticket',
@@ -159,13 +187,19 @@ class SupportController extends Controller
             abort(403, 'You can only view your own support tickets.');
         }
 
+        $isTenant = $user->hasAnyRole(['tenant']);
+
         $ticket->load([
             'user',
             'assignedTo',
-            'messages.user',
+            'messages' => function ($query) use ($isTenant) {
+                $query->with('user')
+                    ->when($isTenant, fn ($q) => $q->where('is_internal', false))
+                    ->orderBy('created_at');
+            },
         ]);
 
-        $staff = User::whereIn('role', ['admin', 'property_manager', 'caretaker', 'agent'])->get();
+        $staff = $this->staffUsers();
 
         return view('support.show', compact('ticket', 'staff'));
     }
@@ -199,14 +233,14 @@ class SupportController extends Controller
 
         $validationRules = [
             'subject' => 'required|string|max:255',
-            'category' => 'required|in:rent_payments,maintenance,lease_agreements,complaints,security,general_inquiries,other',
+            'category' => 'required|in:'.implode(',', array_keys(self::CATEGORIES)),
             'priority' => 'required|in:low,medium,high,critical',
             'description' => 'required|string|max:10000',
         ];
 
         // Only management can change status and assign
         if ($user->isManagement()) {
-            $validationRules['status'] = 'required|in:open,assigned,in_progress,awaiting_response,resolved,closed';
+            $validationRules['status'] = 'required|in:open,pending,resolved,closed';
             $validationRules['assigned_to'] = 'nullable|exists:users,id';
         }
 
@@ -263,7 +297,7 @@ class SupportController extends Controller
         // Update ticket status based on who replied
         if ($user->isManagement() && $ticket->status === 'open') {
             $ticket->update(['status' => 'pending']);
-        } elseif ($user->hasAnyRole(['tenant']) && in_array($ticket->status, ['awaiting_response', 'resolved'])) {
+        } elseif ($user->hasAnyRole(['tenant']) && in_array($ticket->status, ['pending', 'resolved', 'closed'], true)) {
             $ticket->update(['status' => 'open']);
         }
 
@@ -272,7 +306,7 @@ class SupportController extends Controller
             // Notify assigned staff or all management
             $recipients = $ticket->assignedTo
                 ? [$ticket->assignedTo]
-                : User::whereIn('role', ['admin', 'property_manager', 'caretaker', 'agent'])->get();
+                : $this->staffUsers();
             foreach ($recipients as $recipient) {
                 AppNotification::create([
                     'user_id' => $recipient->id,
@@ -300,6 +334,47 @@ class SupportController extends Controller
         return redirect()
             ->route('support.show', $ticket)
             ->with('success', 'Your reply has been sent successfully.');
+    }
+
+    /**
+     * Download an attachment uploaded with the original ticket.
+     */
+    public function downloadAttachment(SupportTicket $ticket, int $index)
+    {
+        $user = Auth::user();
+
+        if ($user->hasAnyRole(['tenant']) && $ticket->user_id !== $user->id) {
+            abort(403, 'You can only view your own support tickets.');
+        }
+
+        $attachments = $ticket->attachments ?? [];
+        $path = $attachments[$index] ?? null;
+
+        if (! $path || ! Storage::disk('local')->exists($path)) {
+            abort(404, 'Attachment not found.');
+        }
+
+        return Storage::disk('local')->download($path);
+    }
+
+    /**
+     * Download an attachment uploaded with a conversation reply.
+     */
+    public function downloadMessageAttachment(SupportTicketMessage $message)
+    {
+        $user = Auth::user();
+
+        if ($user->hasAnyRole(['tenant'])) {
+            if ($message->ticket->user_id !== $user->id || $message->is_internal) {
+                abort(403, 'You cannot view this attachment.');
+            }
+        }
+
+        if (! $message->attachment_path || ! Storage::disk('local')->exists($message->attachment_path)) {
+            abort(404, 'Attachment not found.');
+        }
+
+        return Storage::disk('local')->download($message->attachment_path);
     }
 
     /**

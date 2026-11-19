@@ -14,6 +14,10 @@
             ['label' => 'Caretaker Management', 'route' => route('filament.admin.resources.caretakers.index'), 'icon' => 'user', 'active' => ['filament.admin.resources.caretakers.*']],
             ['label' => 'Payments & Transactions', 'route' => route('payments.index'), 'icon' => 'credit-card', 'active' => ['payments.*']],
             ['label' => 'Reports & Analytics', 'route' => route('reports.index'), 'icon' => 'chart', 'active' => ['reports.*']],
+            ['label' => 'Move-out Requests', 'route' => route('move-out-requests.index'), 'icon' => 'sign-out', 'active' => ['move-out-requests.*', 'tenants.move-out.*']],
+            ['label' => 'Announcements', 'route' => route('announcements.index'), 'icon' => 'bell', 'active' => ['announcements.*']],
+            ['label' => 'Notifications', 'route' => route('notifications.index'), 'icon' => 'bell', 'active' => ['notifications.*']],
+            ['label' => 'Support', 'route' => route('support.index'), 'icon' => 'help-circle', 'active' => ['support.*']],
             ['label' => 'System Settings', 'route' => route('settings.index'), 'icon' => 'key', 'active' => ['settings.*']],
             ['label' => 'Audit Logs', 'route' => route('admin.activity-log'), 'icon' => 'file-text', 'active' => ['admin.activity-log']],
         ];
@@ -26,7 +30,10 @@
             ['label' => 'Tenants', 'route' => route('tenants.index'), 'icon' => 'users', 'active' => ['tenants.*']],
             ['label' => 'Rent Collection', 'route' => route('payments.index'), 'icon' => 'credit-card', 'active' => ['payments.*']],
             ['label' => 'Expenses', 'route' => route('expenses.index'), 'icon' => 'receipt', 'active' => ['expenses.*']],
-            ['label' => 'Maintenance Reports', 'route' => route('notifications.index'), 'icon' => 'tool', 'active' => ['notifications.*']],
+            ['label' => 'Move-out Requests', 'route' => route('move-out-requests.index'), 'icon' => 'sign-out', 'active' => ['move-out-requests.*', 'tenants.move-out.*']],
+            ['label' => 'Announcements', 'route' => route('announcements.index'), 'icon' => 'bell', 'active' => ['announcements.*']],
+            ['label' => 'Notifications', 'route' => route('notifications.index'), 'icon' => 'bell', 'active' => ['notifications.*']],
+            ['label' => 'Support', 'route' => route('support.index'), 'icon' => 'help-circle', 'active' => ['support.*']],
             ['label' => 'Financial Reports', 'route' => route('reports.index'), 'icon' => 'chart', 'active' => ['reports.*']],
             ['label' => 'Occupancy Reports', 'route' => route('reports.index'), 'icon' => 'bar-chart', 'active' => ['reports.*']],
             ['label' => 'Statements', 'route' => route('reports.index'), 'icon' => 'file-text', 'active' => ['reports.*']],
@@ -43,6 +50,8 @@
             ['label' => 'Rent Collection', 'route' => route('payments.index'), 'icon' => 'credit-card', 'active' => ['payments.*']],
             ['label' => 'Move-in Requests', 'route' => '#', 'icon' => 'arrow-right', 'active' => []],
             ['label' => 'Move-out Requests', 'route' => route('move-out-requests.index'), 'icon' => 'sign-out', 'active' => ['move-out-requests.*']],
+            ['label' => 'Announcements', 'route' => route('announcements.index'), 'icon' => 'bell', 'active' => ['announcements.*']],
+            ['label' => 'Support', 'route' => route('support.index'), 'icon' => 'help-circle', 'active' => ['support.*']],
             ['label' => 'Maintenance Requests', 'route' => route('notifications.index'), 'icon' => 'tool', 'active' => ['notifications.*']],
             ['label' => 'Inspections', 'route' => '#', 'icon' => 'search', 'active' => []],
             ['label' => 'Expenses', 'route' => route('expenses.index'), 'icon' => 'receipt', 'active' => ['expenses.*']],
@@ -59,6 +68,8 @@
             ['label' => 'Rent Collection', 'route' => route('payments.index'), 'icon' => 'credit-card', 'active' => ['payments.*']],
             ['label' => 'Move-in Requests', 'route' => '#', 'icon' => 'arrow-right', 'active' => []],
             ['label' => 'Move-out Requests', 'route' => route('move-out-requests.index'), 'icon' => 'sign-out', 'active' => ['move-out-requests.*']],
+            ['label' => 'Announcements', 'route' => route('announcements.index'), 'icon' => 'bell', 'active' => ['announcements.*']],
+            ['label' => 'Support', 'route' => route('support.index'), 'icon' => 'help-circle', 'active' => ['support.*']],
             ['label' => 'Maintenance Requests', 'route' => route('notifications.index'), 'icon' => 'tool', 'active' => ['notifications.*']],
             ['label' => 'Inspections', 'route' => '#', 'icon' => 'search', 'active' => []],
             ['label' => 'Expenses', 'route' => route('expenses.index'), 'icon' => 'receipt', 'active' => ['expenses.*']],
@@ -75,6 +86,8 @@
             ['label' => 'Rent Collection', 'route' => route('payments.index'), 'icon' => 'credit-card', 'active' => ['payments.*']],
             ['label' => 'Move-in Requests', 'route' => '#', 'icon' => 'arrow-right', 'active' => []],
             ['label' => 'Move-out Requests', 'route' => route('move-out-requests.index'), 'icon' => 'sign-out', 'active' => ['move-out-requests.*']],
+            ['label' => 'Announcements', 'route' => route('announcements.index'), 'icon' => 'bell', 'active' => ['announcements.*']],
+            ['label' => 'Support', 'route' => route('support.index'), 'icon' => 'help-circle', 'active' => ['support.*']],
             ['label' => 'Maintenance Requests', 'route' => route('notifications.index'), 'icon' => 'tool', 'active' => ['notifications.*']],
             ['label' => 'Inspections', 'route' => '#', 'icon' => 'search', 'active' => []],
             ['label' => 'Expenses', 'route' => route('expenses.index'), 'icon' => 'receipt', 'active' => ['expenses.*']],
@@ -107,10 +120,17 @@
             ['label' => 'Pay Rent', 'route' => route('payments.create'), 'icon' => 'dollar-sign', 'active' => ['payments.create']],
             ['label' => 'M-Pesa Payments', 'route' => route('payments.create'), 'icon' => 'smartphone', 'active' => ['payments.*']],
             ['label' => 'Maintenance Requests', 'route' => route('portal.maintenance.create'), 'icon' => 'tool', 'active' => ['portal.maintenance.*']],
-            ['label' => 'Move-out Requests', 'route' => '#', 'icon' => 'sign-out', 'active' => []],
-            ['label' => 'Notices & Announcements', 'route' => route('notifications.index'), 'icon' => 'bell', 'active' => ['notifications.*']],
+            ['label' => 'Move-out Requests', 'route' => route('move-out-requests.index'), 'icon' => 'sign-out', 'active' => ['move-out-requests.*', 'tenants.move-out.*']],
+            ['label' => 'Notices & Announcements', 'route' => route('announcements.index'), 'icon' => 'bell', 'active' => ['announcements.*']],
+            ['label' => 'Notifications', 'route' => route('notifications.index'), 'icon' => 'bell', 'active' => ['notifications.*']],
             ['label' => 'My Profile', 'route' => route('profile.show'), 'icon' => 'user', 'active' => ['profile.*']],
-            ['label' => 'Support', 'route' => route('notifications.index'), 'icon' => 'help-circle', 'active' => ['notifications.*']],
+            ['label' => 'Support', 'route' => route('support.index'), 'icon' => 'help-circle', 'active' => ['support.*']],
+        ];
+    } elseif ($user && $user->hasAnyRole(['pending'])) {
+        // Self-registered account awaiting an administrator-assigned role
+        $navItems = [
+            ['label' => 'Account Status', 'route' => route('role.pending'), 'icon' => 'alert', 'active' => ['role.pending']],
+            ['label' => 'My Profile', 'route' => route('profile.show'), 'icon' => 'user', 'active' => ['profile.*']],
         ];
     } else {
         $navItems = [

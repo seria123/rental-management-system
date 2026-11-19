@@ -16,4 +16,15 @@ class EditUser extends EditRecord
             DeleteAction::make(),
         ];
     }
+
+    /**
+     * Keep role changes made from the edit form consistent with the dedicated
+     * "Assign role" action (activation, tenant profile, notification).
+     */
+    protected function afterSave(): void
+    {
+        if ($this->record->wasChanged('role')) {
+            $this->record->assignRole($this->record->role);
+        }
+    }
 }

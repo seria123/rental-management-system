@@ -4,7 +4,7 @@
 <div class="space-y-6">
     @php
         $user = Auth::user();
-        $isManagement = $user->isManagement();
+        $canManageAnnouncements = $user->hasAnyRole(['admin', 'owner']);
         $isTenant = $user->hasAnyRole(['tenant']);
     @endphp
 
@@ -14,7 +14,7 @@
             <h1 class="text-2xl font-bold text-slate-900">Property Announcements</h1>
         </div>
 
-        @if ($isManagement)
+        @if ($canManageAnnouncements)
             <a href="{{ route('announcements.create') }}"
                 class="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-3 rounded-xl font-semibold">
                 @include('layouts.partials.icon', ['name' => 'bell'])
@@ -62,7 +62,7 @@
                         @endif
                     </div>
 
-                    @if ($isManagement)
+                    @if ($canManageAnnouncements)
                         <div class="mt-4 flex gap-2">
                             <a href="{{ route('announcements.edit', $announcement) }}"
                                 class="text-sm text-indigo-600 hover:underline px-3 py-1">
@@ -98,7 +98,7 @@
                     No announcements have been published yet. Create your first announcement.
                 @endif
             </p>
-            @if ($isManagement)
+            @if ($canManageAnnouncements)
                 <a href="{{ route('announcements.create') }}"
                     class="mt-4 inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-3 rounded-xl font-semibold">
                     Publish Announcement

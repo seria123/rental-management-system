@@ -8,9 +8,12 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class SupportTicket extends Model
 {
-    protected $fillable = ['ticket_number', 'user_id', 'category_id', 'subject', 'description', 'priority', 'status', 'assigned_to', 'resolved_at'];
+    protected $fillable = ['ticket_number', 'user_id', 'category_id', 'category', 'subject', 'description', 'attachments', 'priority', 'status', 'assigned_to', 'resolved_at'];
 
-    protected $casts = ['resolved_at' => 'datetime'];
+    protected $casts = [
+        'resolved_at' => 'datetime',
+        'attachments' => 'array',
+    ];
 
     public function user(): BelongsTo
     {
