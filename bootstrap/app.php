@@ -45,4 +45,17 @@ return Application::configure(basePath: dirname(__DIR__))
                 $e->getLine(),
             ));
         });
+
+        // HttpExceptions are not "reported" by default, so log them on render.
+        $exceptions->render(function (\Throwable $e, Request $request) {
+            file_put_contents('php://stderr', sprintf(
+                "[laravel-render] %s: %s in %s:%d\n",
+                get_class($e),
+                $e->getMessage(),
+                $e->getFile(),
+                $e->getLine(),
+            ));
+
+            return null;
+        });
     })->create();
