@@ -57,6 +57,10 @@
                         <p class="mt-1 font-semibold text-amber-700">{{ $user->roleLabel() }}</p>
                     </div>
                     <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                        <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Requested role</p>
+                        <p class="mt-1 font-semibold text-slate-900">{{ \App\Models\User::ROLE_LABELS[$user->requested_role] ?? $user->requested_role }}</p>
+                    </div>
+                    <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
                         <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Registered</p>
                         <p class="mt-1 font-semibold text-slate-900">{{ $user->created_at?->format('d M Y, H:i') }}</p>
                     </div>

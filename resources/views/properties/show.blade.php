@@ -9,10 +9,10 @@
             </div>
             <div class="flex gap-2">
                 <a href="{{ route('properties.index') }}" class="ghost-button">Back</a>
-                <button type="button" class="action-button">
+                <a href="{{ route('properties.edit', $property) }}" class="action-button">
                     @include('layouts.partials.icon', ['name' => 'edit'])
                     Edit property
-                </button>
+                </a>
             </div>
         </div>
 

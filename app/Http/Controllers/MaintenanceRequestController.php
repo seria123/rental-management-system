@@ -19,7 +19,7 @@ class MaintenanceRequestController extends Controller
     public function index(Request $request)
     {
         $user = Auth::user();
-        $query = MaintenanceRequest::with(['tenant', 'unit.property', 'inspector']);
+        $query = MaintenanceRequest::with(['tenant', 'unit.property']);
 
         // Tenants see only their own requests
         if ($user->hasAnyRole(['tenant'])) {
@@ -32,13 +32,14 @@ class MaintenanceRequestController extends Controller
         }
         // Caretakers see requests for their assigned properties
         elseif ($user->hasAnyRole(['caretaker'])) {
-            $profile = $user->profile;
-            if ($profile && $profile->assigned_property) {
-                $query->whereHas('unit', function ($q) use ($profile) {
-                    $q->where('property_id', $profile->assigned_property);
+            $propertyIds = $user->accessibleProperties()->pluck('id');
+
+            if ($propertyIds->isNotEmpty()) {
+                $query->whereHas('unit', function ($q) use ($propertyIds) {
+                    $q->whereIn('property_id', $propertyIds);
                 });
             } else {
-                $query->where('property_id', 0); // No results
+                $query->whereRaw('1 = 0');
             }
         }
         // Owners see requests for their properties
@@ -86,9 +87,9 @@ class MaintenanceRequestController extends Controller
                 abort(403, 'You can only view your own maintenance requests.');
             }
         } elseif ($user->hasAnyRole(['caretaker'])) {
-            $profile = $user->profile;
-            if (! $profile || ! $profile->assigned_property ||
-                ! $maintenanceRequest->unit->property_id == $profile->assigned_property) {
+            $assignedPropertyIds = $user->accessibleProperties()->pluck('id');
+
+            if (! $maintenanceRequest->unit || ! $assignedPropertyIds->contains($maintenanceRequest->unit->property_id)) {
                 abort(403, 'You can only view maintenance requests for your assigned property.');
             }
         } elseif ($user->hasAnyRole(['owner'])) {
@@ -100,9 +101,11 @@ class MaintenanceRequestController extends Controller
             abort(403, 'Unauthorized access.');
         }
 
-        $maintenanceRequest->load(['tenant', 'unit.property', 'inspector']);
+        $maintenanceRequest->load(['tenant', 'unit.property']);
 
-        return view('maintenance.show', compact('maintenanceRequest'));
+        $caretakers = User::where('role', 'caretaker')->get();
+
+        return view('maintenance.show', compact('maintenanceRequest', 'caretakers'));
     }
 
     /**
@@ -187,9 +190,9 @@ class MaintenanceRequestController extends Controller
 
         // Caretakers can only update requests for their assigned properties
         if ($user->hasAnyRole(['caretaker'])) {
-            $profile = $user->profile;
-            if (! $profile || ! $profile->assigned_property ||
-                $maintenanceRequest->unit->property_id != $profile->assigned_property) {
+            $assignedPropertyIds = $user->accessibleProperties()->pluck('id');
+
+            if (! $maintenanceRequest->unit || ! $assignedPropertyIds->contains($maintenanceRequest->unit->property_id)) {
                 abort(403, 'You can only update maintenance requests for your assigned property.');
             }
         }
@@ -214,7 +217,7 @@ class MaintenanceRequestController extends Controller
         ]);
 
         // If status is resolved and no resolved_at, set it
-        if ($validated['status'] === 'resolved' && ! $validated['resolved_at']) {
+        if (($validated['status'] ?? null) === 'resolved' && ! ($validated['resolved_at'] ?? null)) {
             $validated['resolved_at'] = now();
         }
 

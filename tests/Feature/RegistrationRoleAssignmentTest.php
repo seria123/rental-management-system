@@ -16,8 +16,11 @@ class RegistrationRoleAssignmentTest extends TestCase
         $response = $this->post(route('register'), [
             'name' => 'New Registrant',
             'email' => 'new.registrant@example.com',
+            'phone' => '1234567890',
+            'account_type' => 'tenant',
             'password' => 'password',
             'password_confirmation' => 'password',
+            'terms' => 'on',
         ]);
 
         $response->assertRedirect(route('role.pending'));

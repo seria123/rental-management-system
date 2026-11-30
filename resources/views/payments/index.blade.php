@@ -48,7 +48,9 @@
                                     <div class="font-semibold text-slate-900">{{ $payment->tenant?->name ?? 'Tenant' }}</div>
                                     <div class="text-xs text-slate-500">{{ $payment->lease?->unit?->property?->name ?? 'Property' }}</div>
                                 </td>
-                                <td class="px-4 py-4 text-slate-600">{{ $payment->transaction_reference ?? 'N/A' }}</td>
+                                <td class="px-4 py-4 text-slate-600">
+                                    {{ $payment->transaction_id ?? $payment->transaction_reference ?? 'N/A' }}
+                                </td>
                                 <td class="px-4 py-4 font-semibold text-slate-900">KSh {{ number_format($payment->amount, 2) }}</td>
                                 <td class="px-4 py-4 text-slate-600">{{ $payment->payment_method }}</td>
                                 <td class="px-4 py-4 text-slate-600">{{ $payment->payment_date?->format('d M Y') ?? 'N/A' }}</td>

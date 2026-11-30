@@ -15,7 +15,7 @@
             <h1 class="text-2xl font-bold text-slate-900">Maintenance Requests</h1>
         </div>
 
-        @if ($isManagement || $isCaretaker)
+        @if ($isManagement)
             <a href="{{ route('maintenance.create') }}"
                 class="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-3 rounded-xl font-semibold">
                 @include('layouts.partials.icon', ['name' => 'plus'])
@@ -138,3 +138,4 @@
         </div>
     @endif
 </div>
+@endsection

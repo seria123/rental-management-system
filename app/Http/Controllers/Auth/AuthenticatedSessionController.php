@@ -41,7 +41,7 @@ class AuthenticatedSessionController extends Controller
 
         $redirect = match ($user->role) {
             'admin' => '/admin',
-            'developer' => '/developer/dashboard',
+            'developer' => '/admin',
             'owner' => '/owner/dashboard',
             'agent' => '/agent/dashboard',
             'caretaker' => '/caretaker/dashboard',

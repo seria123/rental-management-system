@@ -17,7 +17,7 @@ class EnsureAdminRole
     {
         $user = Auth::guard('web')->user();
 
-        if (! $user || ! $user->isRole(User::ROLE_ADMIN) || ! $user->canAccessAdminPanel()) {
+        if (! $user || ! $user->hasAnyRole([User::ROLE_ADMIN, User::ROLE_DEVELOPER]) || ! $user->canAccessAdminPanel()) {
             abort(403, 'Access denied. Administrator access only.');
         }
 

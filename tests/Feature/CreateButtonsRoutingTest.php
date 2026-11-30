@@ -53,4 +53,37 @@ class CreateButtonsRoutingTest extends TestCase
         $this->assertStringContainsString('/payments/create', $this->get(route('payments.index'))->getContent());
         $this->assertStringContainsString('/units/create', $this->get(route('units.index'))->getContent());
     }
+
+    public function test_property_details_edit_button_links_to_edit_page(): void
+    {
+        $user = User::factory()->create();
+
+        $owner = PropertyOwner::create([
+            'name' => 'Owner',
+            'phone' => '0712345678',
+            'email' => 'owner@example.com',
+            'address' => 'Nairobi',
+            'status' => 'active',
+        ]);
+
+        $property = Property::create([
+            'property_owner_id' => $owner->id,
+            'name' => 'Sample Property',
+            'property_type' => 'Apartment',
+            'address' => '123 Main St',
+            'city' => 'Nairobi',
+            'description' => 'Sample property',
+            'status' => 'active',
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('properties.show', $property))
+            ->assertOk()
+            ->assertSee(route('properties.edit', $property), false);
+
+        $this->actingAs($user)
+            ->get(route('properties.edit', $property))
+            ->assertOk()
+            ->assertSee('Edit property');
+    }
 }

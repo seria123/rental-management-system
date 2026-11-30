@@ -25,7 +25,20 @@
         <div class="panel overflow-hidden">
             <div class="divide-y divide-slate-200">
                 @forelse ($notifications as $notification)
-                    <div class="flex items-start justify-between gap-4 px-4 py-4">
+                    @php
+                        $linkUrl = null;
+                        if ($notification->type === 'move_out' && $notification->related_id) {
+                            $linkUrl = route('move-out-requests.index');
+                        } elseif ($notification->type === 'payment' && $notification->related_id) {
+                            $linkUrl = route('payments.index');
+                        } elseif ($notification->type === 'maintenance' && $notification->related_id) {
+                            $linkUrl = route('portal.maintenance.create');
+                        }
+                    @endphp
+                    
+                    <div class="flex items-start justify-between gap-4 px-4 py-4
+                        {{ $linkUrl ? 'cursor-pointer hover:bg-slate-50' : '' }}"
+                        {{ $linkUrl ? 'onclick="if (!event.target.closest(\'form\')) window.location.href=\'' . $linkUrl . '\'"' : '' }}>
                         <div>
                             <p class="text-sm font-semibold text-slate-900">{{ $notification->title }}</p>
                             <p class="mt-1 text-sm text-slate-600">{{ $notification->message }}</p>
@@ -41,7 +54,7 @@
                         </div>
 
                         @if (! $notification->is_read && ($isTenant || $notification->user_id === $user->id))
-                            <form method="POST" action="{{ route('notifications.read', $notification) }}">
+                            <form method="POST" action="{{ route('notifications.read', $notification) }}" onclick="event.stopPropagation()">
                                 @csrf
                                 <button type="submit" class="rounded-lg bg-indigo-50 px-3 py-2 text-xs font-semibold text-indigo-700">Mark read</button>
                             </form>

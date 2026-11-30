@@ -7,6 +7,7 @@ use App\Models\MpesaTransaction;
 use App\Models\Payment;
 use App\Models\RentInvoice;
 use App\Models\Tenant;
+use App\Models\User;
 use App\Services\MpesaService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -523,6 +524,22 @@ class PaymentController extends Controller
                         'related_model' => 'payments',
                         'related_id' => $payment->id,
                     ]);
+
+                    // Notify owner, caretaker, manager, admin, developer with M-Pesa reference
+                    if ($isSuccess) {
+                        $roles = [User::ROLE_OWNER, User::ROLE_CARETAKER, User::ROLE_PROPERTY_MANAGER, User::ROLE_ADMIN, User::ROLE_DEVELOPER];
+                        foreach (User::whereIn('role', $roles)->get() as $recipient) {
+                            AppNotification::create([
+                                'user_id' => $recipient->id,
+                                'title' => 'Rent Payment Received',
+                                'message' => 'Tenant payment of KSh '.number_format($amount ?? $payment->amount, 2).' received. M-Pesa Receipt: '.($mpesaReceiptNumber ?? 'N/A'),
+                                'type' => 'payment',
+                                'channel' => 'in_app',
+                                'related_model' => 'payments',
+                                'related_id' => $payment->id,
+                            ]);
+                        }
+                    }
                 }
             }
         });
@@ -604,6 +621,46 @@ class PaymentController extends Controller
         $payment->load(['tenant', 'lease.unit.property', 'rentInvoice']);
 
         return view('payments.receipt', compact('payment'));
+    }
+
+    /**
+     * Show rent collection for property manager's assigned properties.
+     */
+    public function rentCollection()
+    {
+        $user = Auth::user();
+
+        if (! $user->hasAnyRole(['property_manager', 'owner', 'admin'])) {
+            abort(403, 'Unauthorized access.');
+        }
+
+        // Get properties assigned/accessible to this manager
+        $properties = $user->accessibleProperties()->get();
+        $propertyIds = $properties->pluck('id');
+
+        if ($propertyIds->isEmpty()) {
+            $payments = collect();
+            $leases = collect();
+        } else {
+            // Get payments for units in assigned properties
+            $payments = Payment::with(['tenant', 'lease.unit.property', 'rentInvoice'])
+                ->whereHas('lease.unit', function ($query) use ($propertyIds) {
+                    $query->whereIn('property_id', $propertyIds);
+                })
+                ->latest('payment_date')
+                ->paginate(15);
+
+            // Get active leases for assigned properties
+            $leases = \App\Models\Lease::with(['tenant', 'unit.property'])
+                ->whereHas('unit', function ($query) use ($propertyIds) {
+                    $query->whereIn('property_id', $propertyIds);
+                })
+                ->where('status', 'active')
+                ->latest('start_date')
+                ->get();
+        }
+
+        return view('payments.rent-collection', compact('payments', 'leases', 'properties'));
     }
 
     /**

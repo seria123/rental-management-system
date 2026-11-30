@@ -232,7 +232,7 @@ class MoveOutRequestController extends Controller
     }
 
     /**
-     * Owner views all move-out requests.
+     * Show move-out requests.
      */
     public function index()
     {
@@ -261,6 +261,21 @@ class MoveOutRequestController extends Controller
                 'tenant',
                 'canCreateRequest'
             ));
+        }
+
+        // Caretakers see move-out requests for their assigned properties
+        if ($user->hasAnyRole(['caretaker'])) {
+            $properties = $user->accessibleProperties()->get();
+            $propertyIds = $properties->pluck('id');
+
+            $requests = MoveOutRequest::with(['tenant', 'unit.property', 'lease'])
+                ->whereHas('unit', function ($query) use ($propertyIds) {
+                    $query->whereIn('property_id', $propertyIds);
+                })
+                ->latest()
+                ->paginate(10);
+
+            return view('move_out_requests.index', compact('requests', 'isManagement', 'properties'));
         }
 
         if (! $isManagement) {

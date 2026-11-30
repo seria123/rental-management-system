@@ -5,7 +5,7 @@
             <div class="absolute inset-0 bg-navy-900/70"></div>
             <div class="relative z-10 flex flex-col justify-center px-12 text-white">
                 <h1 class="text-4xl font-bold mb-4">Join Our Property Platform</h1>
-                <p class="text-lg text-gray-200">Create your account and start managing properties today.</p>
+                <p class="text-lg text-gray-900">Create your account and start managing properties today.</p>
             </div>
         </div>
         <div class="w-full lg:w-1/2 flex items-center justify-center bg-gray-50 px-6 py-12">
@@ -29,8 +29,23 @@
                     </div>
                     <div>
                         <label for="phone" class="block text-sm font-medium text-gray-700">Phone Number</label>
-                        <input id="phone" name="phone" type="tel" value="{{ old('phone') }}"
+                        <input id="phone" name="phone" type="tel" value="{{ old('phone') }}" required
                             class="mt-1 block w-full rounded-xl border-gray-300 shadow-sm focus:border-emerald-500 focus:ring-emerald-500">
+                        <x-input-error :messages="$errors->get('phone')" class="mt-2" />
+                    </div>
+                    <div>
+                        <label for="account_type" class="block text-sm font-medium text-gray-700">Account Type</label>
+                        <select id="account_type" name="account_type" required
+                            class="mt-1 block w-full rounded-xl border-gray-300 shadow-sm focus:border-emerald-500 focus:ring-emerald-500">
+                            <option value="">Select account type</option>
+                            @foreach(\App\Models\User::publicRoleOptions() as $key => $label)
+                                <option value="{{ $key }}" {{ old('account_type') === $key ? 'selected' : '' }}>
+                                    {{ $label }}
+                                </option>
+                            @endforeach
+                        </select>
+                        <x-input-error :messages="$errors->get('account_type')" class="mt-2" />
+                        <p class="mt-1 text-xs text-gray-500">An administrator will review and approve your account.</p>
                     </div>
                     <div>
                         <label for="password" class="block text-sm font-medium text-gray-700">Password</label>

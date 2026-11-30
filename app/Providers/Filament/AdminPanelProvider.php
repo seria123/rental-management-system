@@ -3,6 +3,10 @@
 namespace App\Providers\Filament;
 
 use App\Filament\Pages\Dashboard;
+use App\Filament\Pages\SystemMonitoring;
+use App\Filament\Widgets\BugsChartWidget;
+use App\Filament\Widgets\DatabaseMonitoringWidget;
+use App\Filament\Widgets\FailedJobsChartWidget;
 use App\Filament\Widgets\IncomeVsExpensesChartWidget;
 use App\Filament\Widgets\MonthlyRentCollectedWidget;
 use App\Filament\Widgets\OccupiedUnitsWidget;
@@ -11,11 +15,17 @@ use App\Filament\Widgets\PendingMaintenanceTableWidget;
 use App\Filament\Widgets\PendingMaintenanceWidget;
 use App\Filament\Widgets\RecentTenantsWidget;
 use App\Filament\Widgets\RecentTransactionsWidget;
+use App\Filament\Widgets\StorageMonitoringWidget;
+use App\Filament\Widgets\SupportTicketsChartWidget;
+use App\Filament\Widgets\SystemHealthWidget;
 use App\Filament\Widgets\TotalExpensesWidget;
 use App\Filament\Widgets\TotalPropertiesWidget;
 use App\Filament\Widgets\TotalTenantsWidget;
 use App\Filament\Widgets\TotalUnitsWidget;
 use App\Filament\Widgets\VacantUnitsWidget;
+use App\Http\Middleware\Filament\AdminAuditLogMiddleware;
+use App\Http\Middleware\Filament\AdminPanelRateLimit;
+use App\Http\Middleware\Filament\CheckMaintenanceMode;
 use App\Http\Middleware\Filament\EnsureAdminRole;
 
 use Filament\Http\Middleware\Authenticate;
@@ -55,7 +65,7 @@ class AdminPanelProvider extends PanelProvider
             ->brandLogoHeight('2.5rem')
             ->favicon(asset('favicon.ico'))
 
-            // Primary colour palette
+            // Primary colour palette - Amber/Yellow theme
             ->colors([
                 'primary' => [
                     50 => '#FFFBEB',
@@ -70,18 +80,32 @@ class AdminPanelProvider extends PanelProvider
                     900 => '#78350F',
                     950 => '#451A03',
                 ],
-                'gray' => Color::Slate,
-                'success' => Color::Green,
-                'danger' => Color::Red,
+                'gray' => [
+                    50 => '#F8FAFC',
+                    100 => '#F1F5F9',
+                    200 => '#E2E8F0',
+                    300 => '#CBD5E1',
+                    400 => '#94A3B8',
+                    500 => '#64748B',
+                    600 => '#475569',
+                    700 => '#334155',
+                    800 => '#1E293B',
+                    900 => '#0F172A',
+                    950 => '#020617',
+                ],
+                'success' => Color::Emerald,
+                'danger' => Color::Rose,
                 'warning' => Color::Amber,
-                'info' => Color::Blue,
+                'info' => Color::Sky,
             ])
 
-            // Layout
+            // Layout - Dark navy sidebar
             ->spa()
             ->sidebarCollapsibleOnDesktop()
             ->sidebarWidth('17rem')
             ->maxContentWidth('full')
+            ->sidebarFullyCollapsibleOnDesktop()
+            ->darkMode(true)
 
             // Search and notifications
             ->globalSearch()
@@ -109,6 +133,7 @@ class AdminPanelProvider extends PanelProvider
                 'Financial Management',
                 'Operations',
                 'Communication',
+                'System Monitoring',
                 'Administration',
             ])
 
@@ -126,6 +151,7 @@ class AdminPanelProvider extends PanelProvider
 
             ->pages([
                 Dashboard::class,
+                SystemMonitoring::class,
             ])
 
             // Widgets
@@ -148,6 +174,12 @@ class AdminPanelProvider extends PanelProvider
                 RecentTransactionsWidget::class,
                 RecentTenantsWidget::class,
                 PendingMaintenanceTableWidget::class,
+                SystemHealthWidget::class,
+                BugsChartWidget::class,
+                FailedJobsChartWidget::class,
+                SupportTicketsChartWidget::class,
+                DatabaseMonitoringWidget::class,
+                StorageMonitoringWidget::class,
             ])
 
             // Middleware
@@ -167,6 +199,9 @@ class AdminPanelProvider extends PanelProvider
             ->authMiddleware([
                 Authenticate::class,
                 EnsureAdminRole::class,
+                CheckMaintenanceMode::class,
+                AdminPanelRateLimit::class,
+                AdminAuditLogMiddleware::class,
             ]);
     }
 }

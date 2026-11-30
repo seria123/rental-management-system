@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['name', 'email', 'password', 'role', 'status'])]
+#[Fillable(['name', 'email', 'password', 'role', 'status', 'requested_role', 'rejected_at', 'rejection_reason'])]
 #[Hidden(['password', 'remember_token'])]
 
 class User extends Authenticatable implements FilamentUser, MustVerifyEmail
@@ -87,6 +87,7 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'rejected_at' => 'datetime',
         ];
     }
 
@@ -160,6 +161,18 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
         return array_diff_key(self::ROLE_LABELS, [self::ROLE_PENDING => true]);
     }
 
+    public static function publicRoleOptions(): array
+    {
+        return [
+            self::ROLE_TENANT => self::ROLE_LABELS[self::ROLE_TENANT],
+            self::ROLE_OWNER => self::ROLE_LABELS[self::ROLE_OWNER],
+            self::ROLE_PROPERTY_MANAGER => self::ROLE_LABELS[self::ROLE_PROPERTY_MANAGER],
+            self::ROLE_AGENT => self::ROLE_LABELS[self::ROLE_AGENT],
+            self::ROLE_ACCOUNTANT => self::ROLE_LABELS[self::ROLE_ACCOUNTANT],
+            self::ROLE_CARETAKER => self::ROLE_LABELS[self::ROLE_CARETAKER],
+        ];
+    }
+
     public function roleLabel(): string
     {
         return self::ROLE_LABELS[$this->role] ?? ucfirst(str_replace('_', ' ', (string) $this->role));
@@ -201,6 +214,24 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
         ]);
     }
 
+    public function rejectRegistration(string $reason): void
+    {
+        $this->update([
+            'role' => self::ROLE_PENDING,
+            'status' => 'rejected',
+            'rejection_reason' => $reason,
+            'rejected_at' => now(),
+        ]);
+
+        AppNotification::create([
+            'user_id' => $this->id,
+            'title' => 'Registration rejected',
+            'message' => "Your registration was rejected. Reason: {$reason}",
+            'type' => 'general',
+            'channel' => 'in_app',
+        ]);
+    }
+
     public function scopeRole($query, string $role)
     {
         return $query->where('role', $role);
@@ -220,7 +251,7 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
     public function canAccessAdminPanel(): bool
     {
         return $this->status !== 'inactive'
-            && $this->isRole(self::ROLE_ADMIN);
+            && $this->hasAnyRole([self::ROLE_ADMIN, self::ROLE_DEVELOPER]);
     }
 
     /**

@@ -24,13 +24,15 @@ class SupportTicketResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedLifebuoy;
 
-    protected static \UnitEnum|string|null $navigationGroup = 'Operations';
+    protected static \UnitEnum|string|null $navigationGroup = 'System Monitoring';
 
-    protected static ?string $navigationLabel = 'Support Tickets';
+    protected static ?string $navigationLabel = 'Technical Support';
 
-    protected static ?int $navigationSort = 3;
+    protected static ?int $navigationSort = 5;
 
     protected static string $accessModule = 'operations';
+
+    protected static ?string $recordTitleAttribute = 'ticket_number';
 
     public static function form(Schema $schema): Schema
     {
@@ -54,8 +56,19 @@ class SupportTicketResource extends Resource
         return [
             'index' => ListSupportTickets::route('/'),
             'create' => CreateSupportTicket::route('/create'),
-            'edit' => EditSupportTicket::route('/{record}/edit'),
             'view' => ViewSupportTicket::route('/{record}'),
+            'edit' => EditSupportTicket::route('/{record}/edit'),
         ];
+    }
+
+    public static function getNavigationBadge(): ?string
+    {
+        $openCount = SupportTicket::whereIn('status', ['open', 'pending'])->count();
+        return $openCount > 0 ? (string) $openCount : null;
+    }
+
+    public static function getNavigationBadgeColor(): string|array|null
+    {
+        return 'warning';
     }
 }

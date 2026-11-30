@@ -25,6 +25,8 @@ use App\Models\Property;
 use App\Models\RentInvoice;
 use App\Models\SystemSetting;
 use App\Models\Tenant;
+use App\Http\Controllers\MoveInRequestController;
+use App\Http\Controllers\CaretakerController;
 use App\Models\Unit;
 use App\Models\User;
 use App\Models\UserActivityLog;
@@ -40,6 +42,9 @@ Route::get('/', function () {
 
 Route::get('/dashboard', function () {
     $user = Auth::user();
+    if ($user && $user->hasAnyRole(['admin', 'developer'])) {
+        return redirect('/admin');
+    }
 
     // Determine accessible properties based on role
     if ($user->hasAnyRole(['admin', 'developer'])) {
@@ -98,7 +103,7 @@ Route::get('/dashboard', function () {
         ->get();
     $recentExpenses = $expenseQuery->latest('expense_date')->take(5)->get();
 
-    $occupiedUnits = $units->filter(fn (Unit $unit) => $unit->status === 'occupied' || $unit->activeLease()->exists())->count();
+    $occupiedUnits = $units->filter(fn ($unit) => $unit->status === 'occupied' || $unit->activeLease !== null)->count();
     $vacantUnits = $units->filter(fn (Unit $unit) => $unit->status === 'vacant')->count();
     $rentCollected = (float) (clone $paymentQuery)->where('status', 'completed')->sum('amount');
     $outstandingRent = (float) $invoiceQuery->where('status', '!=', 'paid')->sum('balance');
@@ -157,7 +162,7 @@ Route::middleware(['auth', 'role.assigned', 'role:owner'])->group(function () {
                 $q->where('property_owner_id', $user->id);
             })
             ->get();
-        $occupiedUnits = $units->filter(fn ($unit) => $unit->status === 'occupied' || $unit->activeLease()->exists())->count();
+        $occupiedUnits = $units->filter(fn ($unit) => $unit->status === 'occupied' || $unit->activeLease !== null)->count();
         $vacantUnits = $units->filter(fn ($unit) => $unit->status === 'vacant')->count();
         $rentCollected = (float) Payment::with(['tenant', 'lease.unit.property'])
             ->whereHas('lease.unit.property', function ($q) use ($user) {
@@ -369,6 +374,9 @@ Route::middleware(['auth', 'role.assigned'])->group(function () {
         return redirect()->route('payments.index')->with('success', 'Payment recorded successfully.');
     })->name('payments.store');
 
+    // Property Manager Rent Collection
+    Route::get('/payments/rent-collection', [PaymentController::class, 'rentCollection'])->name('payments.rent-collection');
+
     Route::get('/expenses', [ExpenseController::class, 'index'])->name('expenses.index');
     Route::get('/expenses/create', [ExpenseController::class, 'create'])->name('expenses.create');
     Route::post('/expenses', [ExpenseController::class, 'store'])->name('expenses.store');
@@ -407,6 +415,9 @@ Route::middleware(['auth', 'role.assigned'])->group(function () {
     Route::get('/portal/maintenance/create', [PortalController::class, 'maintenanceCreate'])->name('portal.maintenance.create');
     Route::post('/portal/maintenance', [PortalController::class, 'maintenanceStore'])->name('portal.maintenance.store');
 
+    // Caretaker routes
+    Route::get('/caretaker/rent-collection', [CaretakerController::class, 'rentCollection'])->name('caretaker.rent-collection');
+
     // Lease Agreement routes
     Route::get('/leases/{lease}/agreements', [LeaseAgreementController::class, 'show'])->name('leases.agreements.show');
     Route::post('/leases/{lease}/agreements', [LeaseAgreementController::class, 'store'])->name('leases.agreements.store');
@@ -424,6 +435,15 @@ Route::middleware(['auth', 'role.assigned'])->group(function () {
     Route::post('/move-out-requests/{moveOutRequest}/reject', [MoveOutRequestController::class, 'reject'])->name('move-out-requests.reject');
     Route::post('/move-out-requests/{moveOutRequest}/schedule-inspection', [MoveOutRequestController::class, 'scheduleInspection'])->name('move-out-requests.schedule-inspection');
     Route::post('/move-out-requests/{moveOutRequest}/complete-inspection', [MoveOutRequestController::class, 'completeInspection'])->name('move-out-requests.complete-inspection');
+
+    // Move-In Request routes
+    Route::get('/tenants/{tenant}/move-in/create', [MoveInRequestController::class, 'create'])->name('tenants.move-in.create');
+    Route::post('/tenants/{tenant}/move-in', [MoveInRequestController::class, 'store'])->name('tenants.move-in.store');
+    Route::get('/move-in-requests', [MoveInRequestController::class, 'index'])->name('move-in-requests.index');
+    Route::get('/move-in-requests/{moveInRequest}', [MoveInRequestController::class, 'show'])->name('move-in-requests.show');
+    Route::post('/move-in-requests/{moveInRequest}/approve', [MoveInRequestController::class, 'approve'])->name('move-in-requests.approve');
+    Route::post('/move-in-requests/{moveInRequest}/reject', [MoveInRequestController::class, 'reject'])->name('move-in-requests.reject');
+    Route::post('/move-in-requests/{moveInRequest}/complete', [MoveInRequestController::class, 'complete'])->name('move-in-requests.complete');
 
     Route::get('/profile', [ProfileController::class, 'show'])->name('profile.show');
     Route::get('/profile/edit', [ProfileController::class, 'edit'])->name('profile.edit');

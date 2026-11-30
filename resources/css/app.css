@@ -43,7 +43,6 @@
     .dashboard-main {
         zoom: 0.9;
     }
-}
 
     .dashboard-sidebar {
         @apply flex max-w-[230px] w-[230px] flex-col justify-between border-r border-slate-200 bg-[#111827] text-slate-200 fixed inset-y-0 left-0 z-40 hidden lg:flex transition-all duration-300 ease-in-out;

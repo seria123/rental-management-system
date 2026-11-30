@@ -46,7 +46,7 @@ class UserSeeder extends Seeder
                 'email_verified_at' => now(),
             ],
             [
-                'email' => 'stephenthuku@gmail.com',
+                'email' => 'developer@example.com',
                 'name' => 'Developer',
                 'role' => User::ROLE_DEVELOPER,
                 'password' => config('seeding.passwords.developer'),
