@@ -589,6 +589,35 @@
 
 
 /* ============================================================
+   14b. FORM READABILITY (LIGHT DESIGN SYSTEM)
+   The panel is a light-only design (white cards, dark text).
+   Force readable control colours so no field is ever
+   white-on-white, even if a dark preference lingers.
+   ============================================================ */
+
+.fi-input,
+.fi-select,
+.fi-textarea {
+    color: var(--rmp-text) !important;
+
+    background-color: #ffffff !important;
+
+    caret-color: var(--rmp-text);
+}
+
+.fi-input::placeholder,
+.fi-textarea::placeholder {
+    color: var(--rmp-muted) !important;
+
+    opacity: 1;
+}
+
+.fi-fo-field-wrp-hint {
+    color: var(--rmp-muted) !important;
+}
+
+
+/* ============================================================
    15. LOGIN PAGE
 ============================================================ */
 

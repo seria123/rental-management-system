@@ -105,7 +105,7 @@ class AdminPanelProvider extends PanelProvider
             ->sidebarWidth('17rem')
             ->maxContentWidth('full')
             ->sidebarFullyCollapsibleOnDesktop()
-            ->darkMode(true)
+            ->darkMode(false)
 
             // Search and notifications
             ->globalSearch()
