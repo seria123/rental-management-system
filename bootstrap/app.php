@@ -16,6 +16,10 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Render terminates TLS and forwards over HTTP; trust the proxy so
+        // Laravel generates https asset/URLs instead of http (mixed content).
+        $middleware->trustProxies(at: '*');
+
         // M-Pesa calls these endpoints server-to-server, so they must bypass CSRF.
         $middleware->validateCsrfTokens(except: [
             'mpesa/callback',
