@@ -33,4 +33,16 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+
+        // Ensure production exceptions are visible in the container's stderr
+        // (Render application logs) regardless of the configured log channel.
+        $exceptions->report(function (\Throwable $e): void {
+            error_log(sprintf(
+                '[laravel] %s: %s in %s:%d',
+                get_class($e),
+                $e->getMessage(),
+                $e->getFile(),
+                $e->getLine(),
+            ));
+        });
     })->create();
