@@ -44,4 +44,11 @@ return [
         'callback_url' => env('MPESA_CALLBACK_URL'),
         'transaction_type' => env('MPESA_TRANSACTION_TYPE', 'CustomerPayBillOnline') ?: 'CustomerPayBillOnline',
     ],
+
+    'anthropic' => [
+        'key' => env('ANTHROPIC_API_KEY'),
+        'model' => env('ANTHROPIC_MODEL', 'claude-sonnet-4-5'),
+        'version' => env('ANTHROPIC_VERSION', '2023-06-01'),
+        'uri' => env('ANTHROPIC_BASE_URL', 'https://api.anthropic.com'),
+    ],
 ];
