@@ -721,4 +721,36 @@
 
         padding: 1.25rem !important;
     }
+
+
+    /* FIX: ADMIN LOGIN TEXT VISIBILITY */
+
+.fi-simple-layout,
+.fi-simple-main {
+    color-scheme: light;
+}
+
+.fi-simple-main .fi-fo-field-wrp-label,
+.fi-simple-main .fi-checkbox-label,
+.fi-simple-main .fi-fo-checkbox-list-option-label,
+.fi-simple-main label {
+    color: #111827 !important;
+}
+
+.fi-simple-main input:not([type="checkbox"]):not([type="submit"]),
+.fi-simple-main textarea,
+.fi-simple-main select {
+    color: #111827 !important;
+    background-color: #ffffff !important;
+    caret-color: #111827;
+}
+
+.fi-simple-main input::placeholder {
+    color: #6b7280 !important;
+    opacity: 1;
+}
+
+.fi-simple-main input[type="checkbox"] {
+    accent-color: #d97706;
+}
 }
