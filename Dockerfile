@@ -16,7 +16,7 @@ RUN npm run build
 
 FROM php:8.4-fpm-alpine AS app
 WORKDIR /var/www/html
-RUN apk add --no-cache nginx supervisor bash gettext libpng-dev libjpeg-turbo-dev freetype-dev oniguruma-dev libxml2-dev curl-dev icu-dev zip libzip-dev \
+RUN apk add --no-cache nginx supervisor bash gettext libpng-dev libjpeg-turbo-dev freetype-dev oniguruma-dev libxml2-dev curl-dev icu-dev zip libzip-dev ca-certificates \
  && docker-php-ext-configure gd --with-freetype --with-jpeg \
  && docker-php-ext-install pdo_mysql mbstring xml curl zip bcmath gd intl opcache pcntl
 COPY composer.json composer.lock ./
