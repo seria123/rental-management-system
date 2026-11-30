@@ -37,8 +37,8 @@ return Application::configure(basePath: dirname(__DIR__))
         // Ensure production exceptions are visible in the container's stderr
         // (Render application logs) regardless of the configured log channel.
         $exceptions->report(function (\Throwable $e): void {
-            error_log(sprintf(
-                '[laravel] %s: %s in %s:%d',
+            file_put_contents('php://stderr', sprintf(
+                "[laravel] %s: %s in %s:%d\n",
                 get_class($e),
                 $e->getMessage(),
                 $e->getFile(),
