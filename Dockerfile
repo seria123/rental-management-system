@@ -30,5 +30,8 @@ COPY docker/nginx.conf /etc/nginx/http.d/default.conf
 COPY docker/supervisord.conf /etc/supervisor/conf.d/supervisord.conf
 COPY docker/start.sh /start.sh
 RUN chmod +x /start.sh
+ENV LOG_CHANNEL=stderr \
+    LOG_STACK=stderr \
+    LOG_LEVEL=debug
 EXPOSE 80
 CMD ["/start.sh"]
