@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Lease;
 use App\Models\LeaseAgreement;
 use App\Models\RentInvoice;
+use App\Models\SystemSetting;
 use App\Models\Tenant;
 use App\Models\Unit;
 use Illuminate\Http\Request;
@@ -73,12 +74,13 @@ class TenantController extends Controller
             'end_date' => $endDate,
             'monthly_rent' => $unit->monthly_rent,
             'deposit_amount' => $unit->deposit_amount,
+            'payment_due_day' => (int) SystemSetting::get('default_rent_due_date', 1),
             'status' => 'active',
         ]);
 
         // Create rent invoice for the billing month so outstanding balance is tracked
         $billingMonth = date('Y-m-01', strtotime($validated['month']));
-        $dueDate = date('Y-m-t', strtotime($validated['month']));
+        $dueDate = Lease::dueDateFor($billingMonth, (int) $lease->payment_due_day);
 
         RentInvoice::create([
             'lease_id' => $lease->id,
@@ -158,6 +160,10 @@ class TenantController extends Controller
         $startDate = $validated['month'].'-01';
         $endDate = date('Y-m-d', strtotime($startDate.' +1 year'));
 
+        $existingLease = Lease::where('tenant_id', $tenant->id)->where('status', 'active')->first();
+        $paymentDueDay = $existingLease?->payment_due_day
+            ?? (int) SystemSetting::get('default_rent_due_date', 1);
+
         $lease = Lease::updateOrCreate(
             ['tenant_id' => $tenant->id, 'status' => 'active'],
             [
@@ -166,12 +172,13 @@ class TenantController extends Controller
                 'end_date' => $endDate,
                 'monthly_rent' => $unit->monthly_rent,
                 'deposit_amount' => $unit->deposit_amount,
+                'payment_due_day' => $paymentDueDay,
             ]
         );
 
         // Create/update rent invoice for the billing month
         $billingMonth = date('Y-m-01', strtotime($validated['month']));
-        $dueDate = date('Y-m-t', strtotime($validated['month']));
+        $dueDate = Lease::dueDateFor($billingMonth, (int) $lease->payment_due_day);
 
         RentInvoice::updateOrCreate(
             ['lease_id' => $lease->id, 'billing_month' => $billingMonth],

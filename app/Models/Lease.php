@@ -54,4 +54,16 @@ class Lease extends Model
     {
         return $this->hasMany(Payment::class);
     }
+
+    /**
+     * Resolve the rent due date for a billing month from a lease's due day,
+     * clamped to the last valid day of that month (e.g. day 31 in February).
+     */
+    public static function dueDateFor(string $billingMonth, int $dueDay): string
+    {
+        $billing = \Illuminate\Support\Carbon::parse($billingMonth);
+        $day = max(1, min($dueDay, $billing->daysInMonth));
+
+        return $billing->copy()->day($day)->toDateString();
+    }
 }

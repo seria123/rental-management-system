@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\Lease;
 use App\Models\LeaseAgreement;
+use App\Models\RentInvoice;
 use App\Models\User;
+use App\Services\OpenAiLeaseExtractor;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
@@ -56,9 +58,57 @@ class LeaseAgreementController extends Controller
             ]);
         }
 
+        // Read the agreement with ChatGPT and apply the rent due day to the lease
+        // so invoices follow the lease instead of a hardcoded date.
+        $extractedDueDay = $this->applyExtractedTerms($lease, $file);
+
+        $message = 'Lease agreement uploaded successfully. Waiting for signatures.';
+
+        if ($extractedDueDay !== null) {
+            $message .= " Rent due day set to the {$extractedDueDay}th of each month from the agreement.";
+        }
+
         return redirect()
             ->route('tenants.show', $lease->tenant_id)
-            ->with('success', 'Lease agreement uploaded successfully. Waiting for signatures.');
+            ->with('success', $message);
+    }
+
+    /**
+     * Extract the rent due day from the uploaded file with ChatGPT and apply it
+     * to the lease and its outstanding invoice. Returns the applied day, or null.
+     */
+    private function applyExtractedTerms(Lease $lease, \Illuminate\Http\UploadedFile $file): ?int
+    {
+        try {
+            $extracted = (new OpenAiLeaseExtractor())->extract(
+                $file->getRealPath(),
+                $file->getClientOriginalExtension(),
+            );
+        } catch (\Throwable $e) {
+            return null;
+        }
+
+        if (! is_array($extracted) || ! isset($extracted['payment_due_day'])) {
+            return null;
+        }
+
+        $lease->update(['payment_due_day' => $extracted['payment_due_day']]);
+
+        $invoice = RentInvoice::where('lease_id', $lease->id)
+            ->where('status', '!=', 'paid')
+            ->orderByDesc('billing_month')
+            ->first();
+
+        if ($invoice) {
+            $invoice->update([
+                'due_date' => Lease::dueDateFor(
+                    $invoice->billing_month->toDateString(),
+                    (int) $lease->payment_due_day,
+                ),
+            ]);
+        }
+
+        return (int) $lease->payment_due_day;
     }
 
     /**

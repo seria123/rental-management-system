@@ -51,4 +51,10 @@ return [
         'version' => env('ANTHROPIC_VERSION', '2023-06-01'),
         'uri' => env('ANTHROPIC_BASE_URL', 'https://api.anthropic.com'),
     ],
+
+    'openai' => [
+        'key' => env('OPENAI_API_KEY'),
+        'model' => env('OPENAI_MODEL', 'gpt-4o'),
+        'uri' => env('OPENAI_BASE_URL', 'https://api.openai.com'),
+    ],
 ];
