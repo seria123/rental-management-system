@@ -41,7 +41,7 @@
     }
 
     .dashboard-main {
-        zoom: 0.9;
+        @apply lg:ml-[230px];
     }
 
     .dashboard-sidebar {
@@ -180,10 +180,6 @@
     .dashboard-header {
     @apply border-b border-slate-200 bg-white/80 px-5 py-4 backdrop-blur-sm;
 }
-
-    .dashboard-sidebar.collapsed ~ .dashboard-main .dashboard-header {
-        @apply lg:ml-[72px];
-    }
 
     .dashboard-content {
         @apply flex-1 px-4 py-6 md:px-8 min-w-0;
