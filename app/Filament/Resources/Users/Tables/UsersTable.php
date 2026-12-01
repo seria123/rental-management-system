@@ -5,7 +5,7 @@ namespace App\Filament\Resources\Users\Tables;
 use App\Models\User;
 use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
-use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\Select;
@@ -127,6 +127,8 @@ class UsersTable
                     }),
                 ViewAction::make(),
                 EditAction::make(),
+                DeleteAction::make()
+                    ->visible(fn (User $record) => ! $record->isProtectedFromDeletion()),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
@@ -175,7 +177,38 @@ class UsersTable
                                 ->warning()
                                 ->send();
                         }),
-                    DeleteBulkAction::make(),
+                    Action::make('bulkDelete')
+                        ->label('Delete selected')
+                        ->icon('heroicon-o-trash')
+                        ->color('danger')
+                        ->requiresConfirmation()
+                        ->modalHeading('Delete selected users')
+                        ->modalDescription('This permanently deletes the selected users. Your own account and the last active administrator cannot be deleted.')
+                        ->deselectRecordsAfterCompletion()
+                        ->action(function (Collection $records): void {
+                            $deleted = 0;
+                            $skipped = 0;
+
+                            foreach ($records as $record) {
+                                if ($record->isProtectedFromDeletion()) {
+                                    $skipped++;
+
+                                    continue;
+                                }
+
+                                $record->delete();
+                                $deleted++;
+                            }
+
+                            Notification::make()
+                                ->title('Users deleted')
+                                ->body(
+                                    $deleted.' user(s) deleted.'
+                                    .($skipped > 0 ? ' '.$skipped.' skipped (your own account or the last active admin).' : '')
+                                )
+                                ->success()
+                                ->send();
+                        }),
                 ]),
             ]);
     }

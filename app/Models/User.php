@@ -184,6 +184,34 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
     }
 
     /**
+     * Whether this user is protected from deletion: you cannot delete your
+     * own account, and you cannot remove the last active administrator or
+     * developer (which would lock everyone out of the admin panel).
+     */
+    public function isProtectedFromDeletion(): bool
+    {
+        if ($this->id === auth()->id()) {
+            return true;
+        }
+
+        if (in_array($this->role, [self::ROLE_ADMIN, self::ROLE_DEVELOPER], true)) {
+            return self::activeAdminCount() <= 1;
+        }
+
+        return false;
+    }
+
+    /**
+     * Number of active users who can access the administration panel.
+     */
+    public static function activeAdminCount(): int
+    {
+        return static::whereIn('role', [self::ROLE_ADMIN, self::ROLE_DEVELOPER])
+            ->where('status', 'active')
+            ->count();
+    }
+
+    /**
      * Assign an access role, activate the account, provision a tenant profile
      * when needed, and notify the user so they know what they can access.
      */
