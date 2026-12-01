@@ -226,6 +226,21 @@
     color: #ffffff !important;
 }
 
+/* Submenu / nested items — white text */
+.fi-sidebar-item-group .fi-sidebar-item-btn,
+.fi-sidebar-item-group .fi-sidebar-item-label,
+.fi-sidebar-item-btn .fi-sidebar-item-label {
+    color: #ffffff !important;
+}
+
+/* Sidebar dropdown (collapsed rail flyout / user menu) items — white text */
+.fi-sidebar .fi-dropdown-item,
+.fi-sidebar .fi-dropdown-item-label,
+.fi-sidebar-footer .fi-dropdown-item,
+.fi-sidebar-footer .fi-dropdown-item-label {
+    color: #ffffff !important;
+}
+
 /* Sidebar footer */
 
 .fi-sidebar-footer {
